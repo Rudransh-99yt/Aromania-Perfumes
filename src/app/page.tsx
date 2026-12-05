@@ -4,7 +4,6 @@ import { FragranceVaultHero } from "@/components/FragranceVaultHero";
 import { DiscoveryTray } from "@/components/DiscoveryTray";
 import { ScentFinder } from "@/components/ScentFinder";
 import { CollectionGrid } from "@/components/CollectionGrid";
-import { EditorialLookbook } from "@/components/EditorialLookbook";
 import { ShoppableReels } from "@/components/ShoppableReels";
 import { ReviewsMarquee } from "@/components/ReviewsMarquee";
 import { FaqSection } from "@/components/FaqSection";
@@ -13,12 +12,12 @@ import { STORE_CONFIG } from "@/config/storeConfig";
 import { formatINR } from "@/lib/pricing";
 import {
   resolveCampaignSlides,
-  resolveEditorialDeckCards,
+  resolveHeroCarouselSlides,
   resolveShoppableReels,
 } from "@/lib/resolveMedia";
 
 export default function HomePage() {
-  const openingDeckCards = resolveEditorialDeckCards();
+  const heroSlides = resolveHeroCarouselSlides();
   const campaignSlides = resolveCampaignSlides();
   const reels = resolveShoppableReels(campaignSlides);
 
@@ -27,7 +26,7 @@ export default function HomePage() {
       <Navbar />
 
       <main>
-        <EditorialOpeningHero cards={openingDeckCards} />
+        <EditorialOpeningHero slides={heroSlides} />
         <FragranceVaultHero />
 
         {/* Single-Row Centered Trust Bar (Desktop) / Clean Horizontal Scroll (Mobile) */}
@@ -49,7 +48,6 @@ export default function HomePage() {
         <DiscoveryTray />
         <ScentFinder />
         <CollectionGrid />
-        <EditorialLookbook slides={campaignSlides} />
         <ShoppableReels reels={reels} />
         <ReviewsMarquee />
         <FaqSection />

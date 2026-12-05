@@ -6,7 +6,6 @@ import {
   FRAGRANCE_MAP,
   FragranceId,
   SHOPPABLE_REELS,
-  STORE_CONFIG,
 } from "@/config/storeConfig";
 
 export interface ResolvedCampaignSlide {
@@ -20,14 +19,20 @@ export interface ResolvedCampaignSlide {
   ctaLabel: string;
 }
 
-export interface EditorialDeckCard {
-  id: string;
+export interface HeroCarouselSlide {
+  id: "after-dark" | "vanilla-coffee" | "floral-bloom" | "white-oud";
+  variant: "couple-split" | "full-campaign";
+  fragranceId: FragranceId;
   title: string;
-  subtitle: string;
-  imageSrc: string;
-  targetType: "fragrance" | "discovery";
-  fragranceId?: FragranceId;
-  focusTop?: boolean;
+  secondaryLabel?: string;
+  eyebrow: string;
+  caption: string;
+  primaryImageSrc: string;
+  bottleImageSrc?: string;
+  crestTopText?: string;
+  crestHighlight?: string;
+  crestBottomText?: string;
+  ambientHex: string;
 }
 
 export interface ResolvedShoppableReel {
@@ -47,82 +52,74 @@ function publicAssetExists(relPath: string): boolean {
   return fs.existsSync(full);
 }
 
-export function resolveEditorialDeckCards(): EditorialDeckCard[] {
+export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
   const firstExisting = (candidates: string[]) =>
     candidates.find((c) => publicAssetExists(c)) ?? candidates[candidates.length - 1];
 
   return [
     {
-      id: "deck-black-aura",
-      title: "Black Aura",
-      subtitle: "Smoked Agarwood",
-      imageSrc: FRAGRANCE_MAP["black-aura"].heroImage,
-      targetType: "fragrance",
+      id: "after-dark",
+      variant: "couple-split",
       fragranceId: "black-aura",
-    },
-    {
-      id: "deck-floral-bloom",
-      title: "Floral Bloom",
-      subtitle: "Peony & Damask Rose",
-      imageSrc: firstExisting([
-        "/images/campaigns/banner-2.png",
-        FRAGRANCE_MAP["floral-bloom"].lifestyleImage,
-      ]),
-      targetType: "fragrance",
-      fragranceId: "floral-bloom",
-      focusTop: true,
-    },
-    {
-      id: "deck-golden-drop",
-      title: "Pure 25% Extrait",
-      subtitle: "Concentrated Fragrance Oil",
-      imageSrc: firstExisting([
-        "/images/campaigns/golden-drop.png",
-        FRAGRANCE_MAP["vanilla-coffee"].heroImage,
-      ]),
-      targetType: "fragrance",
-      fragranceId: "vanilla-coffee",
-    },
-    {
-      id: "deck-couple-hero",
       title: "After Dark",
-      subtitle: "Crafted For Indian Nights",
-      imageSrc: firstExisting([
+      secondaryLabel: "Black Aura",
+      eyebrow: "DATE WEAR • 25% EXTRAIT",
+      caption:
+        "Smoked agarwood, cardamom, and Haitian vetiver crafted to linger past midnight.",
+      primaryImageSrc: firstExisting([
         "/images/campaigns/couple-hero.png",
         "/images/campaigns/banner-1.png",
       ]),
-      targetType: "fragrance",
-      fragranceId: "white-oud",
-      focusTop: true,
+      bottleImageSrc: FRAGRANCE_MAP["black-aura"].heroImage,
+      crestTopText: "UP TO",
+      crestHighlight: "35%",
+      crestBottomText: "OFF",
+      ambientHex: "rgba(212, 175, 55, 0.16)",
     },
     {
-      id: "deck-mist-burst",
-      title: "Velvet Atomizer",
-      subtitle: "Up To 12-Hour Trail",
-      imageSrc: firstExisting([
-        "/images/campaigns/mist-burst.png",
-        FRAGRANCE_MAP["fresh-breeze"].heroImage,
+      id: "vanilla-coffee",
+      variant: "full-campaign",
+      fragranceId: "vanilla-coffee",
+      title: "Vanilla Coffee",
+      eyebrow: "WARM GOURMAND • 12H LONGEVITY",
+      caption:
+        "Dark roasted espresso, spiced cinnamon, and creamy Madagascar vanilla.",
+      primaryImageSrc: firstExisting([
+        "/images/campaigns/banner-1.png",
+        FRAGRANCE_MAP["vanilla-coffee"].lifestyleImage,
       ]),
-      targetType: "fragrance",
-      fragranceId: "fresh-breeze",
+      crestTopText: "UP TO",
+      crestHighlight: "35%",
+      crestBottomText: "OFF",
+      ambientHex: "rgba(201, 138, 62, 0.18)",
     },
     {
-      id: "deck-white-oud",
+      id: "floral-bloom",
+      variant: "full-campaign",
+      fragranceId: "floral-bloom",
+      title: "Floral Bloom",
+      eyebrow: "PEONY & DAMASK ROSE • 25% EXTRAIT",
+      caption:
+        "Dewy peony and mandarin orange blooming into velvety Damask rose and sandalwood.",
+      primaryImageSrc: firstExisting([
+        "/images/campaigns/banner-2.png",
+        FRAGRANCE_MAP["floral-bloom"].lifestyleImage,
+      ]),
+      ambientHex: "rgba(218, 138, 156, 0.16)",
+    },
+    {
+      id: "white-oud",
+      variant: "full-campaign",
+      fragranceId: "white-oud",
       title: "White Oud",
-      subtitle: "Saffron, Oud & Amber",
-      imageSrc: firstExisting([
+      eyebrow: "SMOKED OUD & AMBER • 25% EXTRAIT",
+      caption:
+        "Crisp artemisia citrus melting into sweet tobacco, warm amber, and noble oud.",
+      primaryImageSrc: firstExisting([
         "/images/campaigns/banner-3.png",
         FRAGRANCE_MAP["white-oud"].lifestyleImage,
       ]),
-      targetType: "fragrance",
-      fragranceId: "white-oud",
-    },
-    {
-      id: "deck-discovery",
-      title: "10ml Testers",
-      subtitle: "Try 2 For ₹258",
-      imageSrc: firstExisting([STORE_CONFIG.assets.testersBanner]),
-      targetType: "discovery",
+      ambientHex: "rgba(212, 175, 55, 0.16)",
     },
   ];
 }

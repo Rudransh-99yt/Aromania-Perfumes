@@ -4,7 +4,11 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { FRAGRANCES, STORE_CONFIG } from "@/config/storeConfig";
-import { resolveCampaignSlides, resolveShoppableReels } from "@/lib/resolveMedia";
+import {
+  resolveCampaignSlides,
+  resolveHeroCarouselSlides,
+  resolveShoppableReels,
+} from "@/lib/resolveMedia";
 import { calculateOrderTotals, CartItem, makeSingleItemKey } from "@/lib/pricing";
 
 describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", () => {
@@ -34,6 +38,29 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
     for (const slide of campaigns) {
       const full = path.join(publicDir, slide.imageSrc.replace(/^\//, ""));
       expect(fs.existsSync(full), `Missing campaign asset: ${slide.imageSrc}`).toBe(true);
+    }
+
+    const heroSlides = resolveHeroCarouselSlides();
+    expect(heroSlides).toHaveLength(4);
+    for (const heroSlide of heroSlides) {
+      const primaryFull = path.join(
+        publicDir,
+        heroSlide.primaryImageSrc.replace(/^\//, "")
+      );
+      expect(
+        fs.existsSync(primaryFull),
+        `Missing hero slide asset: ${heroSlide.primaryImageSrc}`
+      ).toBe(true);
+      if (heroSlide.bottleImageSrc) {
+        const bottleFull = path.join(
+          publicDir,
+          heroSlide.bottleImageSrc.replace(/^\//, "")
+        );
+        expect(
+          fs.existsSync(bottleFull),
+          `Missing hero bottle asset: ${heroSlide.bottleImageSrc}`
+        ).toBe(true);
+      }
     }
 
     const reels = resolveShoppableReels(campaigns);

@@ -38,12 +38,24 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
   } = useStore();
 
   const [activeSection, setActiveSection] = useState<TrackedSectionId>("atelier");
+  const [isScrolled, setIsScrolled] = useState(false);
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
     stiffness: 180,
     damping: 28,
     restDelta: 0.001,
   });
+
+  useEffect(() => {
+    if (backHref) return;
+    const syncScrolled = () => setIsScrolled(window.scrollY >= 40);
+    const rafId = window.requestAnimationFrame(syncScrolled);
+    window.addEventListener("scroll", syncScrolled, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", syncScrolled);
+    };
+  }, [backHref]);
 
   useEffect(() => {
     if (backHref) return;
@@ -101,8 +113,14 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
   const activeMeta =
     TRACKED_SECTIONS.find((s) => s.id === activeSection) ?? TRACKED_SECTIONS[0];
 
+  const headerClass = backHref
+    ? "sticky top-0 z-40 border-b border-[#D4AF37]/15 bg-[#070708]/95 backdrop-blur-md"
+    : isScrolled
+      ? "fixed inset-x-0 top-0 z-40 border-b border-[#D4AF37]/15 bg-[#070708]/95 backdrop-blur-md shadow-[0_10px_32px_rgba(0,0,0,0.65)] transition-all duration-300"
+      : "fixed inset-x-0 top-0 z-40 border-b border-white/5 bg-gradient-to-b from-[#070708]/85 via-[#070708]/45 to-transparent backdrop-blur-sm transition-all duration-300";
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[rgba(212,175,55,0.18)] bg-[#070708]/88 backdrop-blur-xl">
+    <header className={headerClass}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         {backHref ? (
           <div className="flex items-center gap-4">

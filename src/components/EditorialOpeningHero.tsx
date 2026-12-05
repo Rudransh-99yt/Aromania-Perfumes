@@ -2,38 +2,38 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowDown } from "lucide-react";
-import { FRAGRANCES, FragranceId } from "@/config/storeConfig";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import type { EditorialDeckCard } from "@/lib/resolveMedia";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
+import type { HeroCarouselSlide } from "@/lib/resolveMedia";
 
 interface EditorialOpeningHeroProps {
-  cards: EditorialDeckCard[];
+  slides: HeroCarouselSlide[];
 }
 
-const DECK_ANGLES = [-3, -2, -1, 0, 1, 2, 3];
+const SLIDE_INTERVAL_MS = 6500;
 
-export function EditorialOpeningHero({ cards }: EditorialOpeningHeroProps) {
+const SLIDE_FOCUS_CLASS: Record<HeroCarouselSlide["id"], string> = {
+  "after-dark": "object-[50%_15%] md:object-[50%_18%]",
+  "vanilla-coffee": "object-center md:object-[62%_38%]",
+  "floral-bloom": "object-top md:object-[55%_14%]",
+  "white-oud": "object-center md:object-[54%_34%]",
+};
+
+export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
   const { selectVaultFragrance } = useStore();
   const shouldReduceMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
 
-  const [fanned, setFanned] = useState(false);
-  const [settled, setSettled] = useState(false);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [viewportWidth, setViewportWidth] = useState<number>(1280);
-  const [isActiveInView, setIsActiveInView] = useState(true);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const pointerStartX = useRef<number | null>(null);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [isInView, setIsInView] = useState(true);
   const [isTabVisible, setIsTabVisible] = useState(true);
 
-  const isFanned = Boolean(shouldReduceMotion) || fanned;
-  const isSettled = Boolean(shouldReduceMotion) || settled;
-
   useEffect(() => {
-    const syncWidth = () => setViewportWidth(window.innerWidth);
-    const rafId = window.requestAnimationFrame(syncWidth);
-    window.addEventListener("resize", syncWidth, { passive: true });
-
     const onVisibility = () => {
       setIsTabVisible(document.visibilityState === "visible");
     };
@@ -42,49 +42,37 @@ export function EditorialOpeningHero({ cards }: EditorialOpeningHeroProps) {
     let observer: IntersectionObserver | null = null;
     if (sectionRef.current && typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver(
-        ([entry]) => {
-          setIsActiveInView(entry.isIntersecting);
-        },
-        { threshold: 0.02 }
+        ([entry]) => setIsInView(entry.isIntersecting),
+        { threshold: 0.05 }
       );
       observer.observe(sectionRef.current);
     }
 
-    let fanTimer: number | undefined;
-    let settleTimer: number | undefined;
-
-    if (!shouldReduceMotion) {
-      fanTimer = window.setTimeout(() => setFanned(true), 180);
-      // Retire entrance stagger delays once deck fan completes so hovers stay instantaneous (0ms)
-      settleTimer = window.setTimeout(() => setSettled(true), 1180);
-    }
-
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", syncWidth);
       document.removeEventListener("visibilitychange", onVisibility);
       observer?.disconnect();
-      if (fanTimer !== undefined) window.clearTimeout(fanTimer);
-      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
     };
-  }, [shouldReduceMotion]);
+  }, []);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
+  const canAutoPlay =
+    !paused && !shouldReduceMotion && isInView && isTabVisible && slides.length > 1;
 
-  const deckParallaxY = useTransform(scrollYProgress, [0, 1], [0, 60]);
-  const deckParallaxOpacity = useTransform(
-    scrollYProgress,
-    [0, 0.8, 1],
-    [1, 0.94, 0.45]
-  );
-  const bokehGlowY = useTransform(scrollYProgress, [0, 1], [0, -32]);
-  const threadScaleY = useTransform(scrollYProgress, [0, 0.65], [0.35, 1]);
-  const dropletY = useTransform(scrollYProgress, [0, 0.72], [0, 44]);
-  const dropletScale = useTransform(scrollYProgress, [0, 0.5, 0.85], [0.85, 1.15, 0.9]);
-  const dropletOpacity = useTransform(scrollYProgress, [0, 0.15, 0.9], [0.75, 1, 0.95]);
+  useEffect(() => {
+    if (!canAutoPlay) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [canAutoPlay, slides.length]);
+
+  const activeSlide = slides[activeIndex] ?? slides[0];
+  if (!activeSlide) return null;
+
+  const priceAnchor = getPriceAnchor("50ml");
+
+  const stepSlide = (delta: number) => {
+    setActiveIndex((prev) => (prev + delta + slides.length) % slides.length);
+  };
 
   const scrollToElement = (id: string) => {
     const el = document.getElementById(id);
@@ -93,296 +81,422 @@ export function EditorialOpeningHero({ cards }: EditorialOpeningHeroProps) {
     }
   };
 
-  const handleCardSelect = (card: EditorialDeckCard) => {
-    if (card.targetType === "discovery") {
-      scrollToElement("discovery");
-      return;
-    }
-    if (card.fragranceId) {
-      selectVaultFragrance(card.fragranceId);
-      scrollToElement("vault");
-    }
-  };
-
-  const handleSignatureSelect = (id: FragranceId) => {
-    selectVaultFragrance(id);
+  const handleExploreVault = () => {
+    selectVaultFragrance(activeSlide.fragranceId);
     scrollToElement("vault");
   };
 
-  const isMobile = viewportWidth < 768;
-  const isTablet = viewportWidth >= 768 && viewportWidth < 1120;
-  const animateAmbient =
-    !shouldReduceMotion && isActiveInView && isTabVisible;
+  const animateKenBurns = !shouldReduceMotion && isInView && isTabVisible;
 
   return (
     <section
       ref={sectionRef}
       id="atelier"
-      className="relative flex min-h-[94vh] scroll-mt-16 flex-col justify-between overflow-x-clip border-b border-[rgba(212,175,55,0.16)] bg-[#070708] pb-16 pt-5 sm:pb-20 sm:pt-7"
-    >
-      {/* Ambient Obsidian Spotlight & Pause-Gated Golden Bokeh */}
-      <motion.div
-        aria-hidden="true"
-        style={{ y: shouldReduceMotion ? 0 : bokehGlowY }}
-        animate={animateAmbient ? { opacity: [0.85, 1, 0.85] } : { opacity: 0.88 }}
-        transition={
-          animateAmbient
-            ? { duration: 6, repeat: Infinity, ease: "easeInOut" }
-            : { duration: 0.3 }
+      aria-label="AROMANIA Luxury Extrait Campaign Showcase"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onPointerDown={(e) => {
+        pointerStartX.current = e.clientX;
+      }}
+      onPointerUp={(e) => {
+        if (pointerStartX.current === null) return;
+        const dx = e.clientX - pointerStartX.current;
+        pointerStartX.current = null;
+        if (Math.abs(dx) > 42) {
+          stepSlide(dx < 0 ? 1 : -1);
         }
-        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
-      >
-        <div
-          className="h-full w-full"
-          style={{
-            background:
-              "radial-gradient(ellipse 68% 52% at 50% 48%, rgba(212,175,55,0.15) 0%, rgba(162,123,41,0.07) 44%, rgba(7,7,8,0) 76%)",
-          }}
-        />
-        <div className="absolute left-[18%] top-[28%] h-44 w-44 rounded-full bg-[#F3E2B3]/[0.04] blur-3xl" />
-        <div className="absolute right-[16%] top-[34%] h-48 w-48 rounded-full bg-[#D4AF37]/[0.05] blur-3xl" />
-      </motion.div>
-
-      {/* 1. Commanding Top Tagline Lockup (Above the Cards) */}
-      <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[#D4AF37] sm:text-[11px]">
-          25% EXTRAIT DE PARFUM • CRAFTED FOR INDIAN WEATHER
-        </p>
-        <h1
-          style={{
-            fontSize: "clamp(2.9rem, 5.8vw, 5.2rem)",
-            lineHeight: 0.98,
-          }}
-          className="mt-2 font-serif font-normal tracking-tight text-[#F7F3EB]"
+      }}
+      className="relative h-[100svh] min-h-[680px] max-h-[1040px] w-full overflow-x-clip overflow-y-hidden bg-[#070708] touch-pan-y select-none"
+    >
+      {/* 1. Full-Viewport Seamless Crossfading Slides */}
+      <AnimatePresence initial={false} mode="sync">
+        <motion.div
+          key={activeSlide.id}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute inset-0"
         >
-          Essence of{" "}
-          <span className="gold-gradient-text pr-1 italic">Elegance</span>
-        </h1>
-        <p className="mt-2.5 text-xs tracking-wide text-[#9E968A] sm:text-sm">
-          Pure high-oil signatures crafted to linger up to 12 hours.
-        </p>
-      </div>
-
-      {/* 2. 7-Card Stacked Deck -> Sweeping Editorial Fan (60FPS GPU Only) */}
-      <motion.div
-        style={{
-          y: shouldReduceMotion ? 0 : deckParallaxY,
-          opacity: shouldReduceMotion ? 1 : deckParallaxOpacity,
-        }}
-        className="relative z-20 mx-auto my-5 flex h-[310px] w-full max-w-[1380px] items-center justify-center px-4 sm:my-6 sm:h-[370px] md:h-[400px] lg:h-[420px] will-change-transform"
-      >
-        <div className="relative flex h-full w-full items-center justify-center">
-          {cards.map((card, idx) => {
-            const offset = idx - 3; // -3 .. +3
-            const absOffset = Math.abs(offset);
-            const isHovered = hoveredId === card.id;
-
-            // Mobile shows central 3 cards (idx 2, 3, 4: golden-drop, couple-hero, mist-burst); tablet shows 5; desktop shows all 7
-            const visibilityClass =
-              absOffset === 3
-                ? "hidden lg:block"
-                : absOffset === 2
-                  ? "hidden md:block"
-                  : "block";
-
-            const sizeClass =
-              absOffset === 0
-                ? "w-[170px] sm:w-[205px] md:w-[225px] lg:w-[242px] aspect-[3/4.25]"
-                : absOffset === 1
-                  ? "w-[136px] sm:w-[178px] md:w-[196px] lg:w-[208px] aspect-[3/4.08]"
-                  : absOffset === 2
-                    ? "md:w-[166px] lg:w-[184px] aspect-[3/3.95]"
-                    : "lg:w-[158px] aspect-[3/3.85]";
-
-            const fanX = isMobile
-              ? offset * 90
-              : isTablet
-                ? offset * 140
-                : offset === 0
-                  ? 0
-                  : offset === -1
-                    ? -178
-                    : offset === 1
-                      ? 178
-                      : offset === -2
-                        ? -338
-                        : offset === 2
-                          ? 338
-                          : offset * 162; // +/- 486px on ±3
-
-            const fanY =
-              absOffset === 0
-                ? -6
-                : absOffset === 1
-                  ? 10
-                  : absOffset === 2
-                    ? 26
-                    : 44;
-
-            const fanRotate = isMobile ? offset * 6 : offset * 3.1;
-            const baseZ = 30 - absOffset * 10;
-            const settledOpacity = absOffset === 3 ? 0.72 : 1;
-
-            return (
-              <motion.button
-                key={card.id}
-                type="button"
-                onClick={() => handleCardSelect(card)}
-                onMouseEnter={() => setHoveredId(card.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                onFocus={() => setHoveredId(card.id)}
-                onBlur={() => setHoveredId(null)}
-                aria-label={`Explore ${card.title} — ${card.subtitle}`}
-                initial={
-                  shouldReduceMotion
-                    ? false
-                    : {
-                        x: 0,
-                        y: (3 - absOffset) * -2,
-                        rotate: DECK_ANGLES[idx] ?? 0,
-                        scale: 0.94 - absOffset * 0.02,
-                        opacity: absOffset === 0 ? 1 : 0.88,
-                      }
-                }
-                animate={
-                  isFanned
-                    ? {
-                        x: fanX,
-                        y: isHovered ? fanY - 12 : fanY,
-                        rotate: isHovered ? fanRotate * 0.35 : fanRotate,
-                        scale: isHovered ? 1.04 : 1,
-                        opacity: isHovered ? 1 : settledOpacity,
-                      }
-                    : {
-                        x: 0,
-                        y: (3 - absOffset) * -2,
-                        rotate: DECK_ANGLES[idx] ?? 0,
-                        scale: 0.94 - absOffset * 0.02,
-                        opacity: absOffset === 0 ? 1 : 0.88,
-                      }
-                }
-                transition={{
-                  // Retire stagger delays once fanned settles so hovers respond at 0ms
-                  duration: isSettled ? 0.22 : 0.92,
-                  delay: isSettled ? 0 : isFanned ? absOffset * 0.045 : 0,
-                  ease: [0.22, 1, 0.36, 1],
+          {activeSlide.variant === "couple-split" ? (
+            <>
+              {/* Warm Candlelit Obsidian Backdrop */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[#070708]"
+                style={{
+                  background: `radial-gradient(ellipse 68% 60% at 72% 46%, ${activeSlide.ambientHex} 0%, rgba(45, 29, 12, 0.24) 44%, #070708 100%)`,
                 }}
-                style={{ zIndex: isHovered ? 40 : baseZ }}
-                className={`${visibilityClass} ${sizeClass} group absolute cursor-pointer overflow-hidden rounded-2xl border border-[rgba(212,175,55,0.34)] bg-[#0E0D0C] text-left shadow-[0_22px_50px_rgba(0,0,0,0.78)] transition-[border-color,box-shadow] duration-200 hover:border-[#F3E2B3]/85 hover:shadow-[0_26px_64px_rgba(212,175,55,0.22)] focus:outline-none will-change-transform`}
+              />
+
+              {/* Left/Center-Left 100vh Couple Photography — Seamless Right Feather */}
+              <motion.div
+                initial={{ scale: 1 }}
+                animate={{ scale: animateKenBurns ? 1.06 : 1 }}
+                transition={{
+                  duration: SLIDE_INTERVAL_MS / 1000,
+                  ease: "linear",
+                }}
+                className="absolute inset-y-0 left-0 w-full will-change-transform md:w-[60%] md:[mask-image:linear-gradient(to_right,black_54%,rgba(0,0,0,0.68)_76%,transparent_100%)]"
               >
-                <div className="relative h-full w-full overflow-hidden">
-                  <Image
-                    src={card.imageSrc}
-                    alt={`${card.title} campaign frame`}
-                    fill
-                    priority={absOffset <= 1}
-                    sizes="(max-width: 768px) 170px, 245px"
-                    className={`scale-[1.06] object-cover transition-transform duration-300 group-hover:scale-[1.1] ${
-                      card.focusTop ? "object-top" : "object-center"
-                    }`}
-                  />
+                <Image
+                  src={activeSlide.primaryImageSrc}
+                  alt={`${activeSlide.title} campaign`}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 62vw"
+                  className={`h-full w-full object-cover ${SLIDE_FOCUS_CLASS[activeSlide.id]}`}
+                />
+              </motion.div>
 
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070708]/92 via-transparent to-[#070708]/20"
-                  />
+              {/* Top & Bottom Obsidian Scrims for Floating Navbar and CTAs */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070708]/70 via-transparent to-[#070708]/95"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-[#070708] via-[#070708]/72 to-transparent md:hidden"
+              />
 
-                  {/* Crisp High-Contrast Caption */}
-                  <div
-                    className={`absolute inset-x-0 bottom-0 p-3 transition-all duration-200 ${
-                      isHovered
-                        ? "translate-y-0 opacity-100"
-                        : absOffset === 0
-                          ? "translate-y-0 opacity-95"
-                          : "translate-y-1.5 opacity-0"
-                    }`}
+              {/* Foreground Composition: Centered Bottom on Mobile, Right Adira Stage on Desktop */}
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl items-end justify-center px-5 pb-[184px] pt-24 sm:px-16 sm:pb-[152px] md:items-center md:justify-end md:px-20 md:pb-16">
+                <div className="flex w-full items-center justify-center gap-6 md:w-[54%] md:justify-between lg:w-[52%]">
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                    className="max-w-sm text-center md:text-left"
                   >
-                    <p className="font-serif text-base leading-tight text-[#F7F3EB] sm:text-lg">
-                      {card.title}
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[#D4AF37] sm:text-[11px]">
+                      {activeSlide.eyebrow}
                     </p>
-                    <p className="mt-0.5 text-[9px] uppercase tracking-[0.2em] text-[#D4AF37]">
-                      {card.subtitle}
+
+                    <h1
+                      style={{
+                        fontSize: "clamp(2.65rem, 5.4vw, 4.9rem)",
+                        lineHeight: 0.98,
+                      }}
+                      className="mt-2.5 font-serif font-normal tracking-tight text-[#F7F3EB]"
+                    >
+                      {activeSlide.title}
+                    </h1>
+
+                    {activeSlide.secondaryLabel && (
+                      <p className="mt-1.5 font-serif text-lg italic tracking-wide text-[#F3E2B3]/90 sm:text-xl">
+                        Featuring {activeSlide.secondaryLabel}
+                      </p>
+                    )}
+
+                    <p className="mt-3 hidden max-w-sm text-sm leading-relaxed text-[#E6DED0] md:block">
+                      {activeSlide.caption}
                     </p>
-                  </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-4 md:mt-6 md:justify-start">
+                      {/* Thin-Gold Circular Crest (Adira-Inspired) */}
+                      <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border border-[#D4AF37]/50 bg-[#0E0D0C]/75 text-center shadow-[0_0_24px_rgba(212,175,55,0.16)] backdrop-blur-md md:inline-flex">
+                        <span className="text-[8px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
+                          {activeSlide.crestTopText ?? "UP TO"}
+                        </span>
+                        <span className="font-serif text-2xl font-medium leading-none text-[#F3E2B3]">
+                          {activeSlide.crestHighlight ?? "35%"}
+                        </span>
+                        <span className="text-[8px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
+                          {activeSlide.crestBottomText ?? "OFF"}
+                        </span>
+                      </div>
+
+                      <div className="tabular-nums inline-flex items-baseline gap-2 rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/72 px-3.5 py-1.5 backdrop-blur-md md:border-none md:bg-transparent md:p-0 md:backdrop-blur-none">
+                        <span className="text-sm text-[#9E968A] line-through">
+                          {formatINR(priceAnchor.mrp)}
+                        </span>
+                        <span className="font-serif text-2xl font-medium text-[#F7F3EB] sm:text-3xl">
+                          {formatINR(priceAnchor.price)}
+                        </span>
+                        <span className="rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#070708]">
+                          {priceAnchor.discountBadge}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Hero Illuminated Real Black Aura Bottle */}
+                  {activeSlide.bottleImageSrc && (
+                    <motion.div
+                      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className="relative hidden aspect-[4/5] w-[225px] shrink-0 lg:block xl:w-[270px]"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.28)_0%,rgba(212,175,55,0.08)_46%,transparent_74%)] blur-2xl"
+                      />
+                      <div className="relative h-full w-full overflow-hidden [mask-image:radial-gradient(ellipse_62%_64%_at_50%_50%,black_32%,rgba(0,0,0,0.48)_62%,transparent_88%)]">
+                        <Image
+                          src={activeSlide.bottleImageSrc}
+                          alt="Black Aura 25% Extrait bottle"
+                          fill
+                          sizes="270px"
+                          className="scale-[1.06] object-cover object-center"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_66%_66%_at_50%_50%,transparent_44%,#070708_98%)]"
+                        />
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
-              </motion.button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Atmospheric Edge-to-Edge Color-Matched Underlay (Eliminates Desktop Side Voids) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block"
+              >
+                <Image
+                  src={activeSlide.primaryImageSrc}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="scale-110 object-cover object-center opacity-55 brightness-[0.55] blur-2xl"
+                />
+              </div>
+
+              {/* Crisp Primary Full-Height Campaign Photography */}
+              <motion.div
+                initial={{ scale: 1 }}
+                animate={{ scale: animateKenBurns ? 1.06 : 1 }}
+                transition={{
+                  duration: SLIDE_INTERVAL_MS / 1000,
+                  ease: "linear",
+                }}
+                className="absolute inset-0 will-change-transform md:left-[28%] md:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.86)_26%,black_48%,black_100%)]"
+              >
+                <Image
+                  src={activeSlide.primaryImageSrc}
+                  alt={`${activeSlide.title} campaign`}
+                  fill
+                  priority={activeIndex === 0}
+                  sizes="100vw"
+                  className={`h-full w-full object-cover ${SLIDE_FOCUS_CLASS[activeSlide.id]}`}
+                />
+              </motion.div>
+
+              {/* Rich Directional Dark Vignettes (>= 4.5:1 Contrast) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070708]/75 via-transparent to-[#070708]/95"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#070708]/95 via-[#070708]/55 to-transparent md:block"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#070708] via-[#070708]/75 to-transparent md:hidden"
+              />
+
+              {/* Mina-Inspired Editorial Lockup */}
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl items-end justify-center px-5 pb-[184px] pt-24 sm:px-16 sm:pb-[152px] md:items-center md:justify-start md:px-20 md:pb-16">
+                <motion.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="max-w-lg text-center md:text-left"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[#D4AF37] sm:text-[11px]">
+                    {activeSlide.eyebrow}
+                  </p>
+
+                  <h1
+                    style={{
+                      fontSize: "clamp(2.7rem, 5.8vw, 5.2rem)",
+                      lineHeight: 0.98,
+                    }}
+                    className="mt-2.5 font-serif font-normal tracking-tight text-[#F7F3EB]"
+                  >
+                    {activeSlide.title}
+                  </h1>
+
+                  <p className="mt-3.5 hidden max-w-md text-sm leading-relaxed text-[#E6DED0] md:block sm:text-base">
+                    {activeSlide.caption}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-4 md:mt-6 md:justify-start">
+                    {activeSlide.crestHighlight && (
+                      <div className="hidden h-[76px] w-[76px] shrink-0 flex-col items-center justify-center rounded-full border border-[#D4AF37]/50 bg-[#0E0D0C]/75 text-center backdrop-blur-md md:inline-flex">
+                        <span className="text-[8px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]">
+                          {activeSlide.crestTopText ?? "UP TO"}
+                        </span>
+                        <span className="font-serif text-xl font-medium leading-none text-[#F3E2B3]">
+                          {activeSlide.crestHighlight}
+                        </span>
+                        <span className="text-[8px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]">
+                          {activeSlide.crestBottomText ?? "OFF"}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="tabular-nums inline-flex items-baseline gap-2.5 rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/72 px-3.5 py-1.5 backdrop-blur-md md:border-none md:bg-transparent md:p-0 md:backdrop-blur-none">
+                      <span className="text-sm text-[#9E968A] line-through">
+                        {formatINR(priceAnchor.mrp)}
+                      </span>
+                      <span className="font-serif text-2xl font-medium text-[#F7F3EB] sm:text-3xl">
+                        {formatINR(priceAnchor.price)}
+                      </span>
+                      <span className="rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#070708]">
+                        {priceAnchor.discountBadge}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* 2. Left & Right Viewport Edge Arrows (Desktop / Tablet) */}
+      <button
+        type="button"
+        onClick={() => stepSlide(-1)}
+        aria-label="Previous campaign slide"
+        className="absolute left-5 top-1/2 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.34)] bg-[#070708]/68 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] hover:bg-[#0E0D0C]/90 sm:flex"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => stepSlide(1)}
+        aria-label="Next campaign slide"
+        className="absolute right-5 top-1/2 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.34)] bg-[#070708]/68 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] hover:bg-[#0E0D0C]/90 sm:flex"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+
+      {/* 3. Persistent Bottom-Center Floating CTAs + Mobile Progress Track */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-11 z-30 flex flex-col items-center px-5 sm:bottom-14">
+        {/* Compact Slide Progress Bars (Mobile) */}
+        <div
+          role="tablist"
+          aria-label="Mobile campaign slides"
+          className="pointer-events-auto mb-3 flex items-center justify-center gap-2 sm:hidden"
+        >
+          {slides.map((item, idx) => {
+            const active = idx === activeIndex;
+            return (
+              <button
+                key={`mob-${item.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Select ${item.title}`}
+                onClick={() => setActiveIndex(idx)}
+                className="py-2 focus:outline-none"
+              >
+                <span className="relative block h-[2px] w-8 overflow-hidden rounded-full bg-[#F7F3EB]/25">
+                  {active && (
+                    <motion.span
+                      key={`mob-fill-${activeIndex}-${canAutoPlay}`}
+                      initial={{ scaleX: canAutoPlay ? 0 : 1 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration: canAutoPlay ? SLIDE_INTERVAL_MS / 1000 : 0.25,
+                        ease: "linear",
+                      }}
+                      style={{ transformOrigin: "left center" }}
+                      className="absolute inset-0 bg-gradient-to-r from-[#D4AF37] to-[#F3E2B3]"
+                    />
+                  )}
+                </span>
+              </button>
             );
           })}
         </div>
-      </motion.div>
 
-      {/* 3. Directly Below Deck: Action Row + Clickable 6-Scent Strip */}
-      <div className="relative z-20 mx-auto w-full max-w-5xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
+        <div className="pointer-events-auto flex w-full max-w-xl flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row sm:gap-3.5">
           <button
             type="button"
-            onClick={() => scrollToElement("vault")}
-            className="gold-button inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em]"
+            onClick={handleExploreVault}
+            className="gold-button inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] shadow-[0_14px_34px_rgba(212,175,55,0.28)] sm:w-auto"
           >
-            <span>Explore The Vault</span>
-            <ArrowDown className="h-3.5 w-3.5" />
+            <span>EXPLORE THE VAULT</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
           <button
             type="button"
             onClick={() => scrollToElement("discovery")}
-            className="tabular-nums inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[rgba(212,175,55,0.34)] bg-[#0E0D0C]/85 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.15em] text-[#F3E2B3] transition-colors hover:border-[#D4AF37] hover:bg-[#141210]"
+            className="tabular-nums inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[rgba(212,175,55,0.45)] bg-[#070708]/70 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] hover:bg-[#0E0D0C]/90 sm:w-auto"
           >
-            Try 2 Testers • ₹258
+            TRY 2 TESTERS • ₹258
           </button>
-        </div>
-
-        {/* Clickable 6-Scent Signature Strip */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 border-t border-[rgba(212,175,55,0.12)] pt-4">
-          {FRAGRANCES.map((fragrance, idx) => (
-            <React.Fragment key={fragrance.id}>
-              <button
-                type="button"
-                onClick={() => handleSignatureSelect(fragrance.id)}
-                className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9E968A] transition-colors hover:text-[#F3E2B3] sm:text-[11px]"
-              >
-                {fragrance.name}
-              </button>
-              {idx < FRAGRANCES.length - 1 && (
-                <span className="text-[10px] text-[#D4AF37]/45">•</span>
-              )}
-            </React.Fragment>
-          ))}
         </div>
       </div>
 
-      {/* 4. Scroll-Driven Molten-Gold Drop & Thread Bridge Into #vault */}
+      {/* 4. Desktop Razor-Thin Animated Slide Progress Bars (Bottom-Left) */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/2 z-10 flex h-14 w-10 -translate-x-1/2 flex-col items-center justify-start overflow-visible"
+        role="tablist"
+        aria-label="Campaign slides"
+        className="absolute bottom-5 left-8 z-30 hidden items-center gap-2.5 sm:flex lg:left-12"
       >
-        <motion.div
-          style={{
-            scaleY: shouldReduceMotion ? 1 : threadScaleY,
-            transformOrigin: "top center",
-            background:
-              "linear-gradient(180deg, rgba(243,226,179,0.75) 0%, rgba(212,175,55,0.5) 65%, transparent 100%)",
-          }}
-          className="h-full w-px will-change-transform"
-        />
+        <span className="tabular-nums mr-1.5 text-[10px] font-medium tracking-[0.22em] text-[#9E968A]">
+          0{activeIndex + 1} / 0{slides.length}
+        </span>
+        {slides.map((item, idx) => {
+          const active = idx === activeIndex;
+          return (
+            <button
+              key={`desk-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={`Select ${item.title}`}
+              onClick={() => setActiveIndex(idx)}
+              className="py-2 focus:outline-none"
+            >
+              <span className="relative block h-[2px] w-12 overflow-hidden rounded-full bg-[#F7F3EB]/22">
+                {active && (
+                  <motion.span
+                    key={`desk-fill-${activeIndex}-${canAutoPlay}`}
+                    initial={{ scaleX: canAutoPlay ? 0 : 1 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      duration: canAutoPlay ? SLIDE_INTERVAL_MS / 1000 : 0.25,
+                      ease: "linear",
+                    }}
+                    style={{ transformOrigin: "left center" }}
+                    className="absolute inset-0 bg-gradient-to-r from-[#D4AF37] to-[#F3E2B3]"
+                  />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-        <motion.div
-          style={{
-            y: shouldReduceMotion ? 22 : dropletY,
-            scale: shouldReduceMotion ? 1 : dropletScale,
-            opacity: shouldReduceMotion ? 0.9 : dropletOpacity,
-          }}
-          className="absolute top-0 flex items-center justify-center will-change-transform"
+      {/* 5. Bottom-Center Minimal Scroll Cue */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-30 flex justify-center sm:bottom-3.5">
+        <button
+          type="button"
+          onClick={() => scrollToElement("vault")}
+          aria-label="Scroll to The Fragrance Vault"
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 text-[9px] font-medium uppercase tracking-[0.34em] text-[#9E968A] transition-colors hover:text-[#F3E2B3]"
         >
-          <span className="absolute h-5 w-5 rounded-full bg-[#D4AF37]/30 blur-md" />
-          <span
-            className="relative h-2.5 w-2 rounded-b-full rounded-t-[2px] shadow-[0_0_12px_rgba(243,213,120,0.85)]"
-            style={{
-              background:
-                "linear-gradient(180deg, #FFF3C4 0%, #F3D578 48%, #D4AF37 100%)",
-            }}
+          <span>SCROLL</span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-[#D4AF37] ${
+              shouldReduceMotion ? "" : "animate-bounce"
+            }`}
           />
-        </motion.div>
+        </button>
       </div>
     </section>
   );
