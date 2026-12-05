@@ -446,7 +446,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                             {formatINR(STORE_CONFIG.shipping.standardFee)}).
                           </p>
                           <p>
-                            Order the {formatINR(STORE_CONFIG.pricing.duo)} 2-Tester Discovery Duo (100% cashback) or any Discovery Tray to unlock a{" "}
+                            Order the {formatINR(STORE_CONFIG.pricing.duo)} 2-Tester Discovery Duo (100% cashback) or any Discovery Tray to earn a{" "}
                             {formatINR(STORE_CONFIG.coupons.cashbackAmount)} credit toward any 50ml bottle (pay ₹91).
                           </p>
                         </div>

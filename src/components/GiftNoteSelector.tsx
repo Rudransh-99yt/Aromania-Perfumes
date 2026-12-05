@@ -4,7 +4,6 @@ import React from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Gift } from "lucide-react";
-import { STORE_CONFIG } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
 
 export function GiftNoteSelector() {
@@ -101,21 +100,26 @@ export function GiftNoteSelector() {
                 aria-label="Live gold-foil gift card preview"
                 className="relative overflow-hidden rounded-xl border border-[rgba(212,175,55,0.45)] bg-gradient-to-br from-[#19150F] via-[#0A0908] to-[#1F170B] p-4 shadow-[0_14px_34px_rgba(0,0,0,0.7)]"
               >
+                <Image
+                  src="/images/brand/logo-emblem.png"
+                  alt=""
+                  width={56}
+                  height={56}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-1 right-2 h-14 w-14 object-contain opacity-[0.1]"
+                />
                 {/* Foil hairline inner border */}
-                <div className="rounded-lg border border-[rgba(243,226,179,0.28)] px-3.5 py-3 text-center">
-                  <div className="mb-1.5 flex justify-center">
+                <div className="relative z-10 rounded-lg border border-[rgba(243,226,179,0.28)] px-3.5 py-3 text-center">
+                  <div className="mb-2 flex justify-center">
                     <Image
-                      src="/images/brand/logo-emblem.png"
-                      alt="AROMANIA seal"
-                      width={26}
-                      height={26}
-                      className="h-6 w-6 object-contain opacity-90"
+                      src="/images/brand/logo-full.png"
+                      alt="AROMANIA — Essence of Elegance"
+                      width={124}
+                      height={72}
+                      className="h-10 w-auto object-contain opacity-95"
                     />
                   </div>
-                  <p className="text-[8px] uppercase tracking-[0.34em] text-[#D4AF37]">
-                    {STORE_CONFIG.brand.name} • {STORE_CONFIG.brand.tagline}
-                  </p>
-                  <p className="mt-2 font-serif text-sm italic text-[#F3E2B3]">
+                  <p className="mt-1 font-serif text-sm italic text-[#F3E2B3]">
                     {giftNote.recipientName.trim() || "For Someone Unforgettable"}
                   </p>
                   <p className="mt-1.5 min-h-[32px] font-serif text-base leading-snug text-[#F7F3EB]">

@@ -58,7 +58,7 @@ export function ReviewsMarquee() {
             </article>
           ))}
 
-          {/* Duplicate strip for seamless infinite scroll */}
+          {/* Duplicate strip for continuous horizontal scroll */}
           {CUSTOMER_REVIEWS.map((review) => (
             <article
               key={`${review.id}-dup`}

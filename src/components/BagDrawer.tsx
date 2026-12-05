@@ -161,7 +161,7 @@ export function BagDrawer() {
                 <Truck className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
                 {totals.freeShippingUnlocked ? (
                   <p className="font-medium text-[#F3E2B3]">
-                    Complimentary Pan-India Shipping Unlocked
+                    Complimentary Pan-India Shipping Applied
                   </p>
                 ) : (
                   <p className="text-[#9E968A]">
@@ -193,7 +193,7 @@ export function BagDrawer() {
                   </p>
                   <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#9E968A]">
                     Discover the Vault or build a Discovery Tray (from ₹258) to
-                    unlock a ₹258 credit toward any 50ml bottle.
+                    earn a ₹258 credit toward any 50ml bottle.
                   </p>
                 </div>
               ) : (
@@ -378,7 +378,7 @@ export function BagDrawer() {
                             Apply ₹258 Cashback
                           </p>
                           <p className="text-[10px] tracking-wider text-[#9E968A]">
-                            Voucher {activeAvailableVoucher.code} unlocked from
+                            Voucher {activeAvailableVoucher.code} earned from
                             your Discovery Tray
                           </p>
                         </div>

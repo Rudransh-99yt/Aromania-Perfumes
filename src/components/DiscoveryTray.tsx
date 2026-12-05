@@ -50,7 +50,7 @@ const TRAY_COPY: Record<
   duo: {
     eyebrow: "Risk-Free Trial • 100% Cashback",
     subtitle:
-      "Select two 10ml testers for ₹258 — unlocks a ₹258 voucher toward any 50ml bottle (pay ₹91).",
+      "Select two 10ml testers for ₹258, including a ₹258 voucher toward any 50ml bottle (pay ₹91).",
     readyPill: "Duo Ready • 100% Cashback",
     readyHeading: "2-Vial Duo Ready • ₹258 Cashback",
     creditNote: "100% redeemable against any 50ml bottle",
@@ -59,7 +59,7 @@ const TRAY_COPY: Record<
   trio: {
     eyebrow: "Curated Trio • Save ₹18 + ₹258 Credit",
     subtitle:
-      "Select three 10ml testers for ₹369 — saves ₹18 plus unlocks ₹258 credit toward any 50ml bottle.",
+      "Select three 10ml testers for ₹369. Saves ₹18 plus includes a ₹258 credit toward any 50ml bottle.",
     readyPill: "Trio Ready • ₹258 Bottle Credit",
     readyHeading: "3-Vial Trio Ready • ₹258 Bottle Credit",
     creditNote: "Save ₹18 + ₹258 credit on any 50ml bottle",
@@ -68,7 +68,7 @@ const TRAY_COPY: Record<
   vault6: {
     eyebrow: "All 6 Scents • Save ₹125 + ₹258 Credit",
     subtitle:
-      "Experience all six 10ml Extraits for ₹649 — saves ₹125 plus unlocks ₹258 credit toward a 50ml bottle.",
+      "Experience all six 10ml Extraits for ₹649. Saves ₹125 plus includes a ₹258 credit toward a 50ml bottle.",
     readyPill: "All 6 Ready • ₹258 Bottle Credit",
     readyHeading: "All 6 Vault Ready • ₹258 Bottle Credit",
     creditNote: "Save ₹125 + ₹258 credit on any 50ml bottle",
@@ -258,9 +258,14 @@ export function DiscoveryTray() {
 
   return (
     <section
-      id="discovery-tray"
+      id="discovery"
       className="relative scroll-mt-24 border-b border-[rgba(212,175,55,0.16)] bg-[#070708] py-16 md:py-24"
     >
+      <span
+        id="discovery-tray"
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-0"
+      />
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Left: Obsidian-Blended Real 10ml Tester Preview */}

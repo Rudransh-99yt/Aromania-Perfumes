@@ -783,7 +783,7 @@ export const EDITORIAL_CAMPAIGNS: EditorialCampaignSlide[] = [
     eyebrow: "THE ROYAL SIGNATURE",
     headline: "25% Extrait. Crafted For Quiet Power.",
     subtitle:
-      "Bright artemisia citrus melting into freesia, sweet tobacco, and amber—built to hold through Indian warmth.",
+      "Bright artemisia citrus melting into freesia, sweet tobacco, and amber, built to hold through Indian warmth.",
     fragranceId: "white-oud",
     preferredBannerPath: "/images/campaigns/banner-3.png",
     fallbackBannerPath: "/images/white-oud/Pasted 05-12-2026 at 10.46.37.png",
@@ -910,7 +910,7 @@ export const SCENT_REVIEWS: Record<FragranceId, CustomerReview[]> = {
       rating: 5,
       title: "True dark-roast espresso and praline",
       quote:
-        "Smells like freshly ground coffee beans drizzled with spiced cardamom and Madagascar vanilla—zero cheap synthetic sugar bite.",
+        "Smells like freshly ground coffee beans drizzled with spiced cardamom and Madagascar vanilla, with zero cheap synthetic sugar bite.",
       verifiedSource: "Amazon.in Verified",
       dateLabel: "Nov 2026",
     },
@@ -1010,7 +1010,7 @@ export const SCENT_REVIEWS: Record<FragranceId, CustomerReview[]> = {
       rating: 5,
       title: "Dewy rose balanced with creamy sandalwood",
       quote:
-        "Opens sparkling with mandarin and fresh peony without ever turning overly sweet. The sandalwood base keeps it elevated all afternoon.",
+        "Opens sparkling with mandarin and fresh peony without ever turning overly sweet. The sandalwood base keeps it composed all afternoon.",
       verifiedSource: "Verified Buyer",
       dateLabel: "Nov 2026",
     },
@@ -1022,7 +1022,7 @@ export const SCENT_REVIEWS: Record<FragranceId, CustomerReview[]> = {
       rating: 5,
       title: "Effortless elegance & gorgeous gifting",
       quote:
-        "Ordered with the complimentary gold-foil card for my sister—she wears Floral Bloom daily to university and still smells fresh by evening.",
+        "Ordered with the complimentary gold-foil card for my sister. She wears Floral Bloom daily to university and still smells fresh by evening.",
       verifiedSource: "Verified Buyer",
       dateLabel: "Nov 2026",
     },

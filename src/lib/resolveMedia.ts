@@ -52,31 +52,12 @@ export function resolveEditorialDeckCards(): EditorialDeckCard[] {
 
   return [
     {
-      id: "deck-discovery",
-      title: "10ml Testers",
-      subtitle: "Try 2 From ₹258",
-      imageSrc: firstExisting([STORE_CONFIG.assets.testersBanner]),
-      targetType: "discovery",
-    },
-    {
       id: "deck-black-aura",
       title: "Black Aura",
       subtitle: "Smoked Agarwood",
       imageSrc: FRAGRANCE_MAP["black-aura"].heroImage,
       targetType: "fragrance",
       fragranceId: "black-aura",
-    },
-    {
-      id: "deck-vanilla-coffee",
-      title: "Vanilla Coffee",
-      subtitle: "Roasted Espresso & Tonka",
-      imageSrc: firstExisting([
-        "/images/campaigns/banner-1.png",
-        FRAGRANCE_MAP["vanilla-coffee"].lifestyleImage,
-      ]),
-      targetType: "fragrance",
-      fragranceId: "vanilla-coffee",
-      focusTop: true,
     },
     {
       id: "deck-floral-bloom",
@@ -91,6 +72,40 @@ export function resolveEditorialDeckCards(): EditorialDeckCard[] {
       focusTop: true,
     },
     {
+      id: "deck-golden-drop",
+      title: "Pure 25% Extrait",
+      subtitle: "Concentrated Fragrance Oil",
+      imageSrc: firstExisting([
+        "/images/campaigns/golden-drop.png",
+        FRAGRANCE_MAP["vanilla-coffee"].heroImage,
+      ]),
+      targetType: "fragrance",
+      fragranceId: "vanilla-coffee",
+    },
+    {
+      id: "deck-couple-hero",
+      title: "After Dark",
+      subtitle: "Crafted For Indian Nights",
+      imageSrc: firstExisting([
+        "/images/campaigns/couple-hero.png",
+        "/images/campaigns/banner-1.png",
+      ]),
+      targetType: "fragrance",
+      fragranceId: "white-oud",
+      focusTop: true,
+    },
+    {
+      id: "deck-mist-burst",
+      title: "Velvet Atomizer",
+      subtitle: "Up To 12-Hour Trail",
+      imageSrc: firstExisting([
+        "/images/campaigns/mist-burst.png",
+        FRAGRANCE_MAP["fresh-breeze"].heroImage,
+      ]),
+      targetType: "fragrance",
+      fragranceId: "fresh-breeze",
+    },
+    {
       id: "deck-white-oud",
       title: "White Oud",
       subtitle: "Saffron, Oud & Amber",
@@ -102,20 +117,11 @@ export function resolveEditorialDeckCards(): EditorialDeckCard[] {
       fragranceId: "white-oud",
     },
     {
-      id: "deck-fresh-breeze",
-      title: "Fresh Breeze",
-      subtitle: "Citrus Zest & Jasmine",
-      imageSrc: FRAGRANCE_MAP["fresh-breeze"].heroImage,
-      targetType: "fragrance",
-      fragranceId: "fresh-breeze",
-    },
-    {
-      id: "deck-silky-smooth",
-      title: "Silky Smooth",
-      subtitle: "Mandarin & Velvet Woods",
-      imageSrc: FRAGRANCE_MAP["silky-smooth"].lifestyleImage,
-      targetType: "fragrance",
-      fragranceId: "silky-smooth",
+      id: "deck-discovery",
+      title: "10ml Testers",
+      subtitle: "Try 2 For ₹258",
+      imageSrc: firstExisting([STORE_CONFIG.assets.testersBanner]),
+      targetType: "discovery",
     },
   ];
 }

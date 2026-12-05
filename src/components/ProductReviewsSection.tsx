@@ -324,7 +324,7 @@ export function ProductReviewsSection({
             {submittedNotice && (
               <p className="flex items-center gap-1.5 text-xs text-[#F3E2B3]">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" />
-                Thank you—your review is now displayed.
+                Thank you. Your review is now displayed.
               </p>
             )}
           </div>

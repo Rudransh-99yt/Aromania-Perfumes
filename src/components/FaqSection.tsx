@@ -8,7 +8,7 @@ const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
   {
     question: "How long do Aromania 25% Extrait perfumes last?",
     answer:
-      "Formulated at a 25% Extrait oil concentration—more than double standard Eau de Toilettes—each scent is crafted to last up to 10–12 hours on skin and even longer on fabrics in Indian weather.",
+      "Formulated at a 25% Extrait oil concentration (more than double standard Eau de Toilettes), each scent lasts 10–12 hours on skin and even longer on fabric in Indian weather.",
   },
   {
     question: "How does the ₹258 Cashback Tester Duo work?",
@@ -23,12 +23,12 @@ const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
   {
     question: "Do you offer Cash on Delivery (COD) and UPI discounts?",
     answer:
-      "Yes. Prepaid UPI orders unlock an instant 5% extra privilege at checkout. COD is available across serviceable Indian PIN codes with a quick OTP check and a ₹59 handling fee.",
+      "Yes. Prepaid UPI orders receive an instant 5% extra privilege at checkout. COD is available across serviceable Indian PIN codes with a quick OTP check and a ₹59 handling fee.",
   },
   {
     question: "Are Aromania fragrances unisex?",
     answer:
-      "All six signatures are crafted to wear effortlessly across occasions—from crisp daytime citrus (Fresh Breeze) and soft florals (Floral Bloom) to deep evening gourmands and oud (Vanilla Coffee, Black Aura, White Oud, Silky Smooth).",
+      "All six signatures wear comfortably across occasions: crisp daytime citrus (Fresh Breeze), soft florals (Floral Bloom), and deep evening gourmands and oud (Vanilla Coffee, Black Aura, White Oud, Silky Smooth).",
   },
   {
     question: "What if a bottle arrives damaged in transit?",

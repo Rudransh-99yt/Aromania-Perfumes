@@ -336,7 +336,7 @@ export function ScentFinder() {
                 {/* High-Converting 1-Tap Cashback Duo Bridge */}
                 <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[rgba(212,175,55,0.42)] bg-gradient-to-r from-[#1C160C] via-[#12100E] to-[#1C160C] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
                   <p className="text-xs leading-relaxed text-[#F3E2B3] sm:text-sm">
-                    Can&apos;t decide? Try both matches as 10ml vials for ₹258 —
+                    Can&apos;t decide? Try both matches as 10ml vials for ₹258,
                     with 100% cashback toward your full bottle.
                   </p>
 

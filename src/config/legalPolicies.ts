@@ -99,7 +99,7 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
       },
       {
         heading: "Shipping Charges",
-        body: `Complimentary pan-India shipping is automatically unlocked on orders of ₹${STORE_CONFIG.shipping.freeAbove} and above. Orders below ₹${STORE_CONFIG.shipping.freeAbove} carry a flat ₹${STORE_CONFIG.shipping.standardFee} protective courier fee.`,
+        body: `Complimentary pan-India shipping applies automatically on orders of ₹${STORE_CONFIG.shipping.freeAbove} and above. Orders below ₹${STORE_CONFIG.shipping.freeAbove} carry a flat ₹${STORE_CONFIG.shipping.standardFee} protective courier fee.`,
       },
       {
         heading: "Tracking",

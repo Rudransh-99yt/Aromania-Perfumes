@@ -503,17 +503,18 @@ export function CheckoutModal() {
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <Image
-                    src="/images/brand/logo-emblem.png"
-                    alt="AROMANIA Lotus-A monogram"
-                    width={30}
-                    height={30}
-                    className="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8"
+                    src="/images/brand/logo-full.png"
+                    alt="AROMANIA — Essence of Elegance"
+                    width={150}
+                    height={88}
+                    className="h-9 w-auto shrink-0 object-contain sm:h-10"
                   />
+                  <span className="hidden h-7 w-px bg-[rgba(212,175,55,0.22)] sm:inline-block" />
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
-                      {STORE_CONFIG.brand.name} • Secure Checkout
+                    <p className="text-[10px] uppercase tracking-[0.26em] text-[#D4AF37]">
+                      Secure Checkout
                     </p>
-                    <div className="mt-1.5 flex items-center gap-2 text-xs">
+                    <div className="mt-1 flex items-center gap-2 text-xs">
                     {[
                       { id: "shipping", label: "1. Shipping" },
                       { id: "payment", label: "2. Payment" },
@@ -1353,8 +1354,8 @@ export function CheckoutModal() {
                         <Gift className="h-3.5 w-3.5" />
                         <span>
                           {confirmed.issuedVoucherIsFullCashback
-                            ? "100% Duo Cashback Unlocked"
-                            : "₹258 Bottle Credit Unlocked"}
+                            ? "100% Duo Cashback Earned"
+                            : "₹258 Bottle Credit Earned"}
                         </span>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[rgba(212,175,55,0.32)] bg-[#070708]/85 px-4 py-3">
@@ -1387,7 +1388,7 @@ export function CheckoutModal() {
                       </div>
                       <p className="mt-3 text-xs leading-relaxed text-[#9E968A]">
                         Redeem toward any 50ml Extrait bottle (₹349) for ₹258
-                        instant credit — pay ₹91.
+                        instant credit (pay ₹91).
                       </p>
                     </div>
                   )}

@@ -10,7 +10,6 @@ import {
   useScroll,
   useSpring,
 } from "framer-motion";
-import { STORE_CONFIG } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
 
 interface NavbarProps {
@@ -19,12 +18,9 @@ interface NavbarProps {
 }
 
 const TRACKED_SECTIONS = [
+  { id: "atelier", label: "Atelier", mobileLabel: "ATELIER" },
   { id: "vault", label: "Vault", mobileLabel: "THE VAULT" },
-  {
-    id: "discovery-tray",
-    label: "Discovery Tray",
-    mobileLabel: "DISCOVERY TRAY",
-  },
+  { id: "discovery", label: "Discovery", mobileLabel: "DISCOVERY" },
   { id: "scent-finder", label: "Scent Finder", mobileLabel: "SCENT FINDER" },
   { id: "collection", label: "Collection", mobileLabel: "COLLECTION" },
   { id: "faqs", label: "FAQs", mobileLabel: "FAQS" },
@@ -41,7 +37,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
     bagImpactTick,
   } = useStore();
 
-  const [activeSection, setActiveSection] = useState<TrackedSectionId>("vault");
+  const [activeSection, setActiveSection] = useState<TrackedSectionId>("atelier");
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -62,8 +58,8 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
     if (elements.length === 0) return;
 
     const pickByScrollPosition = () => {
-      const triggerY = 180;
-      let current: TrackedSectionId = "vault";
+      const triggerY = 175;
+      let current: TrackedSectionId = "atelier";
       for (const { id, el } of elements) {
         if (el.getBoundingClientRect().top <= triggerY) {
           current = id;
@@ -84,7 +80,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
         }
       },
       {
-        rootMargin: "-28% 0px -48% 0px",
+        rootMargin: "-25% 0px -48% 0px",
         threshold: [0.05, 0.25, 0.5],
       }
     );
@@ -123,53 +119,44 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             <span className="hidden h-4 w-[1px] bg-[rgba(212,175,55,0.22)] sm:inline-block" />
             <Link
               href="/"
-              className="hidden items-center gap-2.5 leading-none focus:outline-none sm:flex"
+              aria-label="AROMANIA Home"
+              className="hidden items-center focus:outline-none sm:flex"
             >
               <Image
-                src="/images/brand/logo-emblem.png"
-                alt="AROMANIA Lotus-A monogram"
-                width={28}
-                height={28}
+                src="/images/brand/logo-full.png"
+                alt="AROMANIA — Essence of Elegance"
+                width={155}
+                height={90}
                 priority
-                className="h-7 w-7 shrink-0 object-contain"
+                className="h-9 w-auto object-contain transition-[filter] duration-200 hover:brightness-110"
               />
-              <span className="font-serif text-lg tracking-[0.22em] text-[#F7F3EB]">
-                {STORE_CONFIG.brand.name}
-              </span>
             </Link>
           </div>
         ) : (
           <Link
             href="/#atelier"
-            className="flex shrink-0 items-center gap-1.5 leading-none focus:outline-none sm:gap-2.5"
+            aria-label="AROMANIA — Essence of Elegance"
+            className="flex shrink-0 items-center py-1 focus:outline-none"
           >
             <Image
-              src="/images/brand/logo-emblem.png"
-              alt="AROMANIA Lotus-A monogram"
-              width={32}
-              height={32}
+              src="/images/brand/logo-full.png"
+              alt="AROMANIA — Essence of Elegance"
+              width={180}
+              height={105}
               priority
-              className="h-5 w-5 shrink-0 object-contain sm:h-8 sm:w-8"
+              className="h-9 w-auto object-contain transition-[filter] duration-200 hover:brightness-110 md:h-11"
             />
-            <span className="flex flex-col">
-              <span className="font-serif text-[14px] tracking-[0.14em] text-[#F7F3EB] sm:text-2xl sm:tracking-[0.22em]">
-                {STORE_CONFIG.brand.name}
-              </span>
-              <span className="mt-0.5 hidden text-[9px] uppercase tracking-[0.28em] text-[#D4AF37] sm:block">
-                {STORE_CONFIG.brand.tagline}
-              </span>
-            </span>
           </Link>
         )}
 
-        {/* Mobile Active Section Indicator Pill (390px Compact Layout) */}
+        {/* Mobile Active Section Indicator Pill */}
         {!backHref && (
           <a
             href={`#${activeMeta.id}`}
-            className="inline-flex min-w-0 shrink items-center gap-1 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2 py-1 md:hidden"
+            className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 md:hidden"
           >
             <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#D4AF37]" />
-            <span className="truncate whitespace-nowrap text-[8.5px] font-medium uppercase tracking-[0.09em] text-[#F3E2B3]">
+            <span className="whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.12em] text-[#F3E2B3]">
               {activeMeta.mobileLabel}
             </span>
           </a>
@@ -188,7 +175,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={() => setActiveSection(item.id)}
-                  className={`relative whitespace-nowrap px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                  className={`relative whitespace-nowrap px-3 py-1.5 text-[10.5px] uppercase tracking-[0.15em] transition-colors lg:px-3.5 lg:text-[11px] ${
                     isActive
                       ? "font-medium text-[#F3E2B3]"
                       : "text-[#9E968A] hover:text-[#F7F3EB]"
@@ -249,7 +236,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             }
             transition={{ duration: 0.42, ease: "easeOut" }}
             aria-label={`Open shopping bag with ${itemCount} items`}
-            className="relative flex min-h-[36px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3] sm:min-h-[44px] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-[0.16em]"
+            className="relative flex min-h-[38px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3] sm:min-h-[44px] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-[0.16em]"
           >
             <ShoppingBag className="h-4 w-4 text-[#D4AF37]" />
             <span>Bag</span>
