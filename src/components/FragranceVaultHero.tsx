@@ -55,9 +55,12 @@ function buildSpritzNoteChips(fragrance: FragranceSKU): Array<{
 }
 
 export function FragranceVaultHero() {
-  const { addToBagWithFlight } = useStore();
+  const {
+    addToBagWithFlight,
+    activeVaultIndex: activeIndex,
+    setActiveVaultIndex: setActiveIndex,
+  } = useStore();
 
-  const [activeIndex, setActiveIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<BottleSize>("50ml");
   const [notesOpenFor, setNotesOpenFor] = useState<FragranceId | null>(null);
   const [hasSpritzed, setHasSpritzed] = useState(false);
@@ -68,6 +71,7 @@ export function FragranceVaultHero() {
   } | null>(null);
 
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const activeBottleStageRef = useRef<HTMLDivElement | null>(null);
   const mistCanvasRef = useRef<SpritzMistCanvasHandle | null>(null);
   const activeNozzleRef = useRef<HTMLSpanElement | null>(null);
   const pointerStartX = useRef<number | null>(null);
@@ -214,20 +218,20 @@ export function FragranceVaultHero() {
       {/* Full-Hero 60FPS Volumetric Mist & Shockwave Canvas (Anchored to Active Nozzle) */}
       <SpritzMistCanvas ref={mistCanvasRef} />
 
-      {/* Full-Width Editorial Header — Highlighting "Essence of Elegance" Broadly */}
+      {/* Full-Width Vault Header */}
       <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6">
         <p className="text-[10px] font-medium uppercase tracking-[0.34em] text-[#D4AF37] sm:text-[11px]">
           AROMANIA • 25% EXTRAIT DE PARFUM
         </p>
-        <h1
-          style={{ fontSize: "clamp(3.1rem, 6.2vw, 5.4rem)", lineHeight: 0.98 }}
+        <h2
+          style={{ fontSize: "clamp(2.5rem, 5.2vw, 4.4rem)", lineHeight: 1.02 }}
           className="mt-2 font-serif font-normal tracking-tight text-[#F7F3EB]"
         >
-          Essence of{" "}
-          <span className="gold-gradient-text italic pr-1">Elegance</span>
-        </h1>
+          The Fragrance{" "}
+          <span className="gold-gradient-text italic pr-1">Vault</span>
+        </h2>
         <p className="mt-2.5 text-xs tracking-wide text-[#9E968A] sm:text-sm">
-          Luxury Extrait de Parfum • Built for Indian weather.
+          Luxury scent DNA • Built for Indian weather.
         </p>
       </div>
 
@@ -438,6 +442,7 @@ export function FragranceVaultHero() {
               return (
                 <div
                   key={fragrance.id}
+                  ref={isFocused ? activeBottleStageRef : undefined}
                   style={{
                     transform: `translate3d(${translateXPercent}%, 0, 0) scale(${
                       isFocused ? 1.1 : absOffset === 1 ? 0.74 : 0.6
@@ -720,8 +725,13 @@ export function FragranceVaultHero() {
                       },
                       scentLabel: activeFragrance.name,
                       sizeLabel: selectedSize,
+                      imageSrc:
+                        selectedSize === "10ml"
+                          ? STORE_CONFIG.assets.testersBanner
+                          : activeFragrance.heroImage,
                       accentColor: activeFragrance.liquidTopColor,
-                      sourceEl: addButtonRef.current,
+                      sourceEl:
+                        activeBottleStageRef.current ?? addButtonRef.current,
                     })
                   }
                   className="gold-button inline-flex h-10 items-center gap-2 rounded-full px-5 text-[11px] font-semibold uppercase tracking-[0.16em]"

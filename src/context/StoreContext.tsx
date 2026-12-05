@@ -12,6 +12,8 @@ import React, {
 } from "react";
 import {
   BottleSize,
+  FRAGRANCE_MAP,
+  FRAGRANCES,
   FragranceId,
   STORE_CONFIG,
   TrayPackSize,
@@ -37,6 +39,9 @@ export interface FlightInstance {
   startY: number;
   endX: number;
   endY: number;
+  imageSrc: string;
+  sizeLabel: string;
+  scentLabel: string;
   accentColor: string;
   onArrive: () => void;
 }
@@ -57,6 +62,7 @@ interface AddToBagFlightInput {
       };
   scentLabel: string;
   sizeLabel: string;
+  imageSrc?: string;
   accentColor?: string;
   sourceEl?: HTMLElement | null;
 }
@@ -77,6 +83,9 @@ interface StoreContextValue {
   setCheckoutOpen: (open: boolean) => void;
   bagButtonRef: React.RefObject<HTMLButtonElement | null>;
   bagImpactTick: number;
+  activeVaultIndex: number;
+  setActiveVaultIndex: React.Dispatch<React.SetStateAction<number>>;
+  selectVaultFragrance: (id: FragranceId) => void;
   flights: FlightInstance[];
   removeFlight: (id: string) => void;
   toast: ToastNotice | null;
@@ -204,8 +213,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [bagOpen, setBagOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [bagImpactTick, setBagImpactTick] = useState(0);
+  const [activeVaultIndex, setActiveVaultIndex] = useState(0);
   const [flights, setFlights] = useState<FlightInstance[]>([]);
   const [toast, setToast] = useState<ToastNotice | null>(null);
+
+  const selectVaultFragrance = useCallback((id: FragranceId) => {
+    const idx = FRAGRANCES.findIndex((f) => f.id === id);
+    if (idx >= 0) {
+      setActiveVaultIndex(idx);
+    }
+  }, []);
 
   const bagButtonRef = useRef<HTMLButtonElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -343,16 +360,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const startRect = input.sourceEl?.getBoundingClientRect();
       const endRect = bagButtonRef.current?.getBoundingClientRect();
 
-      const startX = startRect
+      const rawStartX = startRect
         ? startRect.left + startRect.width / 2
         : window.innerWidth / 2;
-      const startY = startRect
+      const rawStartY = startRect
         ? startRect.top + startRect.height / 2
         : window.innerHeight * 0.72;
+      const startX = Math.max(
+        52,
+        Math.min(window.innerWidth - 52, rawStartX)
+      );
+      const startY = Math.max(
+        84,
+        Math.min(window.innerHeight - 64, rawStartY)
+      );
       const endX = endRect
         ? endRect.left + endRect.width / 2
         : window.innerWidth - 44;
       const endY = endRect ? endRect.top + endRect.height / 2 : 32;
+
+      const resolvedImageSrc =
+        input.imageSrc ??
+        (input.item.kind === "duo" || input.item.size === "10ml"
+          ? STORE_CONFIG.assets.testersBanner
+          : FRAGRANCE_MAP[input.item.id].heroImage);
 
       flightSeqRef.current += 1;
       const flightId = `flight-${flightSeqRef.current}`;
@@ -373,6 +404,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           startY,
           endX,
           endY,
+          imageSrc: resolvedImageSrc,
+          sizeLabel: input.sizeLabel,
+          scentLabel: input.scentLabel,
           accentColor: input.accentColor ?? "#D4AF37",
           onArrive,
         },
@@ -522,6 +556,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCheckoutOpen,
     bagButtonRef,
     bagImpactTick,
+    activeVaultIndex,
+    setActiveVaultIndex,
+    selectVaultFragrance,
     flights,
     removeFlight,
     toast,

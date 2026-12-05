@@ -1,9 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
 import { STORE_CONFIG } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
 
@@ -11,6 +17,20 @@ interface NavbarProps {
   backHref?: string;
   backLabel?: string;
 }
+
+const TRACKED_SECTIONS = [
+  { id: "vault", label: "Vault", mobileLabel: "THE VAULT" },
+  {
+    id: "discovery-tray",
+    label: "Discovery Tray",
+    mobileLabel: "DISCOVERY TRAY",
+  },
+  { id: "scent-finder", label: "Scent Finder", mobileLabel: "SCENT FINDER" },
+  { id: "collection", label: "Collection", mobileLabel: "COLLECTION" },
+  { id: "faqs", label: "FAQs", mobileLabel: "FAQS" },
+] as const;
+
+type TrackedSectionId = (typeof TRACKED_SECTIONS)[number]["id"];
 
 export function Navbar({ backHref, backLabel }: NavbarProps) {
   const {
@@ -21,11 +41,73 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
     bagImpactTick,
   } = useStore();
 
+  const [activeSection, setActiveSection] = useState<TrackedSectionId>("vault");
+  const { scrollYProgress } = useScroll();
+  const progressScaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
+  useEffect(() => {
+    if (backHref) return;
+
+    const elements = TRACKED_SECTIONS.map((s) => ({
+      id: s.id,
+      el: document.getElementById(s.id),
+    })).filter((entry): entry is { id: TrackedSectionId; el: HTMLElement } =>
+      Boolean(entry.el)
+    );
+
+    if (elements.length === 0) return;
+
+    const pickByScrollPosition = () => {
+      const triggerY = 180;
+      let current: TrackedSectionId = "vault";
+      for (const { id, el } of elements) {
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id as TrackedSectionId);
+        } else {
+          pickByScrollPosition();
+        }
+      },
+      {
+        rootMargin: "-28% 0px -48% 0px",
+        threshold: [0.05, 0.25, 0.5],
+      }
+    );
+
+    for (const { el } of elements) {
+      observer.observe(el);
+    }
+
+    pickByScrollPosition();
+    window.addEventListener("scroll", pickByScrollPosition, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", pickByScrollPosition);
+    };
+  }, [backHref]);
+
   const itemCount = isHydrated ? totals.itemCount : 0;
+  const activeMeta =
+    TRACKED_SECTIONS.find((s) => s.id === activeSection) ?? TRACKED_SECTIONS[0];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[rgba(212,175,55,0.18)] bg-[#070708]/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[rgba(212,175,55,0.18)] bg-[#070708]/88 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         {backHref ? (
           <div className="flex items-center gap-4">
             <Link
@@ -41,8 +123,16 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             <span className="hidden h-4 w-[1px] bg-[rgba(212,175,55,0.22)] sm:inline-block" />
             <Link
               href="/"
-              className="hidden flex-col leading-none focus:outline-none sm:flex"
+              className="hidden items-center gap-2.5 leading-none focus:outline-none sm:flex"
             >
+              <Image
+                src="/images/brand/logo-emblem.png"
+                alt="AROMANIA Lotus-A monogram"
+                width={28}
+                height={28}
+                priority
+                className="h-7 w-7 shrink-0 object-contain"
+              />
               <span className="font-serif text-lg tracking-[0.22em] text-[#F7F3EB]">
                 {STORE_CONFIG.brand.name}
               </span>
@@ -50,48 +140,90 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
           </div>
         ) : (
           <Link
-            href="/#vault"
-            className="flex flex-col leading-none focus:outline-none"
+            href="/#atelier"
+            className="flex shrink-0 items-center gap-1.5 leading-none focus:outline-none sm:gap-2.5"
           >
-            <span className="font-serif text-xl tracking-[0.22em] text-[#F7F3EB] sm:text-2xl">
-              {STORE_CONFIG.brand.name}
-            </span>
-            <span className="mt-0.5 text-[9px] uppercase tracking-[0.28em] text-[#D4AF37]">
-              {STORE_CONFIG.brand.tagline}
+            <Image
+              src="/images/brand/logo-emblem.png"
+              alt="AROMANIA Lotus-A monogram"
+              width={32}
+              height={32}
+              priority
+              className="h-5 w-5 shrink-0 object-contain sm:h-8 sm:w-8"
+            />
+            <span className="flex flex-col">
+              <span className="font-serif text-[14px] tracking-[0.14em] text-[#F7F3EB] sm:text-2xl sm:tracking-[0.22em]">
+                {STORE_CONFIG.brand.name}
+              </span>
+              <span className="mt-0.5 hidden text-[9px] uppercase tracking-[0.28em] text-[#D4AF37] sm:block">
+                {STORE_CONFIG.brand.tagline}
+              </span>
             </span>
           </Link>
         )}
 
+        {/* Mobile Active Section Indicator Pill (390px Compact Layout) */}
+        {!backHref && (
+          <a
+            href={`#${activeMeta.id}`}
+            className="inline-flex min-w-0 shrink items-center gap-1 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2 py-1 md:hidden"
+          >
+            <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#D4AF37]" />
+            <span className="truncate whitespace-nowrap text-[8.5px] font-medium uppercase tracking-[0.09em] text-[#F3E2B3]">
+              {activeMeta.mobileLabel}
+            </span>
+          </a>
+        )}
+
+        {/* Desktop Gliding Section Tracker Nav */}
         {!backHref && (
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-7 text-xs uppercase tracking-[0.18em] text-[#9E968A] md:flex"
+            className="hidden items-center gap-0.5 rounded-full border border-[rgba(212,175,55,0.14)] bg-[#0E0D0C]/75 p-1 md:flex"
           >
-            <a href="#vault" className="transition-colors hover:text-[#F3E2B3]">
-              Vault
-            </a>
-            <a
-              href="#discovery-tray"
-              className="transition-colors hover:text-[#F3E2B3]"
-            >
-              Discovery Tray
-            </a>
-            <a
-              href="#scent-finder"
-              className="transition-colors hover:text-[#F3E2B3]"
-            >
-              Scent Finder
-            </a>
-            <a
-              href="#collection"
-              className="transition-colors hover:text-[#F3E2B3]"
-            >
-              Collection
-            </a>
+            {TRACKED_SECTIONS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`relative whitespace-nowrap px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                    isActive
+                      ? "font-medium text-[#F3E2B3]"
+                      : "text-[#9E968A] hover:text-[#F7F3EB]"
+                  }`}
+                >
+                  {isActive && (
+                    <>
+                      <motion.span
+                        layoutId="activeNavIndicator"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 -z-10 rounded-full border border-[rgba(212,175,55,0.34)] bg-[rgba(212,175,55,0.14)] shadow-[0_0_16px_rgba(212,175,55,0.18)]"
+                      />
+                      <motion.span
+                        layoutId="activeNavHairline"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
+                        className="absolute inset-x-3 bottom-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#F3E2B3] to-transparent"
+                      />
+                    </>
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </a>
+              );
+            })}
           </nav>
         )}
 
-        <div className="relative flex items-center">
+        <div className="relative flex shrink-0 items-center">
           <AnimatePresence>
             {bagImpactTick > 0 && (
               <motion.span
@@ -117,7 +249,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             }
             transition={{ duration: 0.42, ease: "easeOut" }}
             aria-label={`Open shopping bag with ${itemCount} items`}
-            className="relative flex min-h-[44px] items-center gap-2 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-3.5 py-2 text-xs font-medium uppercase tracking-[0.16em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3]"
+            className="relative flex min-h-[36px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3] sm:min-h-[44px] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-[0.16em]"
           >
             <ShoppingBag className="h-4 w-4 text-[#D4AF37]" />
             <span>Bag</span>
@@ -127,6 +259,15 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
           </motion.button>
         </div>
       </div>
+
+      {/* Razor-Thin Molten-Gold Scroll Progress Beam */}
+      {!backHref && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: progressScaleX, transformOrigin: "0% 50%" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-gradient-to-r from-[#9A7422] via-[#F3E2B3] to-[#D4AF37]"
+        />
+      )}
     </header>
   );
 }

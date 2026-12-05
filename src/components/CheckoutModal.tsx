@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -500,11 +501,19 @@ export function CheckoutModal() {
             {/* Header & Progress Stepper */}
             <div className="relative z-10 border-b border-[rgba(212,175,55,0.18)] px-5 py-4 sm:px-7">
               <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
-                    {STORE_CONFIG.brand.name} • Secure Checkout
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs">
+                <div className="flex items-center gap-3">
+                  <Image
+                    src="/images/brand/logo-emblem.png"
+                    alt="AROMANIA Lotus-A monogram"
+                    width={30}
+                    height={30}
+                    className="h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8"
+                  />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
+                      {STORE_CONFIG.brand.name} • Secure Checkout
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2 text-xs">
                     {[
                       { id: "shipping", label: "1. Shipping" },
                       { id: "payment", label: "2. Payment" },
@@ -533,6 +542,7 @@ export function CheckoutModal() {
                         </React.Fragment>
                       );
                     })}
+                    </div>
                   </div>
                 </div>
 

@@ -12,6 +12,7 @@ import type { ResolvedShoppableReel } from "@/lib/resolveMedia";
 function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
   const { addToBagWithFlight } = useStore();
   const [muted, setMuted] = useState(true);
+  const reelCardRef = useRef<HTMLElement | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -27,7 +28,10 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
   };
 
   return (
-    <article className="group relative aspect-[9/16] w-[238px] shrink-0 snap-start overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.22)] bg-[#0E0D0C] sm:w-[258px]">
+    <article
+      ref={reelCardRef}
+      className="group relative aspect-[9/16] w-[238px] shrink-0 snap-start overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.22)] bg-[#0E0D0C] sm:w-[258px]"
+    >
       {reel.videoSrc ? (
         <video
           ref={videoRef}
@@ -114,8 +118,12 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
                 },
                 scentLabel: fragrance.name,
                 sizeLabel: reel.size,
+                imageSrc:
+                  reel.size === "10ml"
+                    ? STORE_CONFIG.assets.testersBanner
+                    : fragrance.heroImage,
                 accentColor: fragrance.liquidTopColor,
-                sourceEl: btnRef.current,
+                sourceEl: reelCardRef.current ?? btnRef.current,
               })
             }
             className="gold-button inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]"

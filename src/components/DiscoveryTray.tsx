@@ -129,6 +129,7 @@ export function DiscoveryTray() {
   const [isStaggered, setIsStaggered] = useState<boolean>(false);
   const [unlockSweepTick, setUnlockSweepTick] = useState<number>(0);
 
+  const trayGridRef = useRef<HTMLDivElement | null>(null);
   const addTrayBtnRef = useRef<HTMLButtonElement | null>(null);
   const flashTimerRef = useRef<number | null>(null);
 
@@ -398,6 +399,7 @@ export function DiscoveryTray() {
 
               {/* Illuminated Slots Grid */}
               <div
+                ref={trayGridRef}
                 className={`grid gap-2.5 sm:gap-3.5 ${
                   packSize === "duo" ? "grid-cols-2" : "grid-cols-3"
                 }`}
@@ -675,6 +677,12 @@ export function DiscoveryTray() {
                     disabled={!isComplete}
                     onClick={() => {
                       if (!isComplete) return;
+                      const gridRect =
+                        trayGridRef.current?.getBoundingClientRect();
+                      const gridInView =
+                        gridRect &&
+                        gridRect.bottom > 100 &&
+                        gridRect.top < window.innerHeight - 80;
                       addToBagWithFlight({
                         item: {
                           kind: "duo",
@@ -683,8 +691,11 @@ export function DiscoveryTray() {
                         },
                         scentLabel: packSpec.cartTitle,
                         sizeLabel: `${slotCount}×10ml • ${formatINR(packSpec.price)}`,
+                        imageSrc: STORE_CONFIG.assets.testersBanner,
                         accentColor: "#D4AF37",
-                        sourceEl: addTrayBtnRef.current,
+                        sourceEl: gridInView
+                          ? trayGridRef.current
+                          : addTrayBtnRef.current,
                       });
                     }}
                     className={`inline-flex min-h-[44px] flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition-all sm:flex-initial ${

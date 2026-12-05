@@ -45,6 +45,7 @@ function FinderMatchCard({
   emphasized = false,
 }: MatchCardProps) {
   const { addToBagWithFlight } = useStore();
+  const matchImgRef = useRef<HTMLAnchorElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const pills = getMinimalNotePills(fragrance);
 
@@ -78,6 +79,7 @@ function FinderMatchCard({
 
         <div className="grid grid-cols-[84px_1fr] items-start gap-3.5 sm:grid-cols-[112px_1fr] sm:gap-4">
           <Link
+            ref={matchImgRef}
             href={`/product/${fragrance.id}`}
             aria-label={`Inspect ${fragrance.name}`}
             className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-[rgba(212,175,55,0.28)] bg-[#070708]"
@@ -148,8 +150,12 @@ function FinderMatchCard({
               },
               scentLabel: fragrance.name,
               sizeLabel: selectedSize,
+              imageSrc:
+                selectedSize === "10ml"
+                  ? STORE_CONFIG.assets.testersBanner
+                  : fragrance.heroImage,
               accentColor: fragrance.liquidTopColor,
-              sourceEl: addBtnRef.current,
+              sourceEl: matchImgRef.current ?? addBtnRef.current,
             })
           }
           className="gold-button inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
@@ -346,6 +352,7 @@ export function ScentFinder() {
                         },
                         scentLabel: "2-Tester Discovery Duo",
                         sizeLabel: `${result.primary.name} + ${result.backup.name}`,
+                        imageSrc: STORE_CONFIG.assets.testersBanner,
                         accentColor: "#D4AF37",
                         sourceEl: duoBridgeBtnRef.current,
                       })

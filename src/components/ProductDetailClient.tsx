@@ -54,6 +54,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
   const [pinLoading, setPinLoading] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
 
+  const heroFrameRef = useRef<HTMLDivElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const pointerStartX = useRef<number | null>(null);
 
@@ -106,6 +107,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
             {/* LEFT COLUMN: Crisp Multi-Image Gallery Viewer + Thumbnail Strip */}
             <div className="space-y-4 lg:col-span-6">
               <div
+                ref={heroFrameRef}
                 onPointerDown={(e) => {
                   pointerStartX.current = e.clientX;
                 }}
@@ -281,8 +283,12 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                       },
                       scentLabel: fragrance.name,
                       sizeLabel: size,
+                      imageSrc:
+                        size === "10ml"
+                          ? STORE_CONFIG.assets.testersBanner
+                          : fragrance.heroImage,
                       accentColor: fragrance.liquidTopColor,
-                      sourceEl: addBtnRef.current,
+                      sourceEl: heroFrameRef.current ?? addBtnRef.current,
                     })
                   }
                   className="gold-button flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-xs font-semibold uppercase tracking-[0.2em]"

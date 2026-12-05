@@ -16,6 +16,7 @@ import { formatINR } from "@/lib/pricing";
 function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
   const { addToBagWithFlight } = useStore();
   const [size, setSize] = useState<BottleSize>("50ml");
+  const cardMediaRef = useRef<HTMLAnchorElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const price = STORE_CONFIG.pricing[size];
 
@@ -23,6 +24,7 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.18)] bg-[#0E0D0C]/90 transition-all duration-300 hover:-translate-y-1 hover:border-[rgba(212,175,55,0.45)]">
       {/* Pure 4:5 Studio Image Canvas — hover cross-fades to Notes infographic, click opens /product/[slug] */}
       <Link
+        ref={cardMediaRef}
         href={`/product/${fragrance.id}`}
         aria-label={`Inspect ${fragrance.name} Extrait de Parfum`}
         className="relative block aspect-[4/5] w-full overflow-hidden border-b border-[rgba(212,175,55,0.14)] bg-[#070708]"
@@ -93,8 +95,12 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
                 },
                 scentLabel: fragrance.name,
                 sizeLabel: size,
+                imageSrc:
+                  size === "10ml"
+                    ? STORE_CONFIG.assets.testersBanner
+                    : fragrance.heroImage,
                 accentColor: fragrance.liquidTopColor,
-                sourceEl: addBtnRef.current,
+                sourceEl: cardMediaRef.current ?? addBtnRef.current,
               })
             }
             className="gold-button inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"

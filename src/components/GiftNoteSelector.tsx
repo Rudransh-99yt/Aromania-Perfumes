@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Gift } from "lucide-react";
 import { STORE_CONFIG } from "@/config/storeConfig";
@@ -102,6 +103,15 @@ export function GiftNoteSelector() {
               >
                 {/* Foil hairline inner border */}
                 <div className="rounded-lg border border-[rgba(243,226,179,0.28)] px-3.5 py-3 text-center">
+                  <div className="mb-1.5 flex justify-center">
+                    <Image
+                      src="/images/brand/logo-emblem.png"
+                      alt="AROMANIA seal"
+                      width={26}
+                      height={26}
+                      className="h-6 w-6 object-contain opacity-90"
+                    />
+                  </div>
                   <p className="text-[8px] uppercase tracking-[0.34em] text-[#D4AF37]">
                     {STORE_CONFIG.brand.name} • {STORE_CONFIG.brand.tagline}
                   </p>

@@ -1,11 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ShoppingBag, X } from "lucide-react";
 import { FlightInstance, useStore } from "@/context/StoreContext";
 
-const FLIGHT_DURATION_MS = 1250;
+const POP_PHASE_MS = 380;
+const GLIDE_PHASE_MS = 970;
+const FLIGHT_DURATION_MS = POP_PHASE_MS + GLIDE_PHASE_MS; // 1350ms total
+const POP_LIFT_PX = 34;
 
 function ParabolicFlaconFlight({
   flight,
@@ -14,7 +18,7 @@ function ParabolicFlaconFlight({
   flight: FlightInstance;
   onComplete: (flight: FlightInstance) => void;
 }) {
-  const tokenRef = useRef<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const sparkRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const completedRef = useRef(false);
 
@@ -22,54 +26,77 @@ function ParabolicFlaconFlight({
     const startTime = performance.now();
     let rafId = 0;
 
-    // Quadratic Bezier control point arcs smoothly upward between start and Bag button
+    // Pop-out apex sits 34px above source rect center; parabolic glide curves from there into live Bag icon center
+    const liftedY = Math.max(46, flight.startY - POP_LIFT_PX);
     const midX = (flight.startX + flight.endX) / 2;
-    const peakY = Math.min(flight.startY, flight.endY) - 135;
-    const clampedPeakY = Math.max(24, peakY);
+    const controlY = Math.max(18, Math.min(liftedY, flight.endY) - 115);
 
-    const evaluateBezier = (t: number) => {
-      const inv = 1 - t;
+    const evaluateGlidePoint = (p: number) => {
+      const eased =
+        p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const inv = 1 - eased;
       const x =
         inv * inv * flight.startX +
-        2 * inv * t * midX +
-        t * t * flight.endX;
+        2 * inv * eased * midX +
+        eased * eased * flight.endX;
       const y =
-        inv * inv * flight.startY +
-        2 * inv * t * clampedPeakY +
-        t * t * flight.endY;
-      return { x, y };
+        inv * inv * liftedY +
+        2 * inv * eased * controlY +
+        eased * eased * flight.endY;
+      return { x, y, eased };
     };
 
     const tick = (now: number) => {
-      const raw = Math.min(1, (now - startTime) / FLIGHT_DURATION_MS);
-      // Smooth easeInOutCubic pacing over exact 1.25s flight
-      const eased =
-        raw < 0.5
-          ? 4 * raw * raw * raw
-          : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+      const elapsed = Math.min(FLIGHT_DURATION_MS, now - startTime);
+      const raw = elapsed / FLIGHT_DURATION_MS;
 
-      const pos = evaluateBezier(eased);
-      const scale = 1.05 - eased * 0.52;
-      const rotate = Math.sin(eased * Math.PI) * -14;
-      const opacity = raw > 0.92 ? Math.max(0.25, (1 - raw) / 0.08) : 1;
+      let x = flight.startX;
+      let y = flight.startY;
+      let scale = 0.78;
+      let rotate = 0;
+      let opacity = 1;
 
-      if (tokenRef.current) {
-        tokenRef.current.style.transform = `translate3d(${pos.x - 16}px, ${pos.y - 22}px, 0) scale(${scale}) rotate(${rotate}deg)`;
-        tokenRef.current.style.opacity = String(opacity);
+      if (elapsed <= POP_PHASE_MS) {
+        // Phase 1 (0ms -> 380ms): Slow-mo pop-out upward & scale up 0.78 -> 1.10, -5deg tilt
+        const u = Math.min(1, elapsed / POP_PHASE_MS);
+        const popEase = 1 - Math.pow(1 - u, 3);
+        x = flight.startX;
+        y = flight.startY - (flight.startY - liftedY) * popEase;
+        scale = 0.78 + (1.1 - 0.78) * popEase;
+        rotate = -5 * popEase;
+        opacity = Math.min(1, elapsed / 85);
+      } else {
+        // Phase 2 (380ms -> 1350ms): Parabolic Bezier glide & continuous shrink 1.10 -> 0.16
+        const p = Math.min(1, (elapsed - POP_PHASE_MS) / GLIDE_PHASE_MS);
+        const pt = evaluateGlidePoint(p);
+        x = pt.x;
+        y = pt.y;
+        scale = 1.1 - (1.1 - 0.16) * pt.eased;
+        rotate = -5 + (14 - -5) * pt.eased;
+        opacity = raw <= 0.88 ? 1 : Math.max(0.08, (1 - raw) / 0.12);
       }
 
-      // Faint golden spark trail particles lagging behind the Bezier curve
+      if (cardRef.current) {
+        cardRef.current.style.transform = `translate3d(${x - 42}px, ${y - 52}px, 0) scale(${scale}) rotate(${rotate}deg)`;
+        cardRef.current.style.opacity = String(opacity);
+      }
+
+      // Delicate golden sparks lagging cleanly along the glide arc
       sparkRefs.current.forEach((sparkEl, idx) => {
         if (!sparkEl) return;
-        const lag = (idx + 1) * 0.045;
-        const st = Math.max(0, eased - lag);
-        const sPos = evaluateBezier(st);
-        const sparkOpacity =
-          raw < 0.08 || raw > 0.94
-            ? 0
-            : Math.max(0, (1 - idx * 0.16) * (1 - raw * 0.35));
-        const sparkScale = Math.max(0.35, 1 - idx * 0.14);
-        sparkEl.style.transform = `translate3d(${sPos.x - 3}px, ${sPos.y - 3}px, 0) scale(${sparkScale})`;
+        if (elapsed <= POP_PHASE_MS * 0.65 || raw > 0.94) {
+          sparkEl.style.opacity = "0";
+          return;
+        }
+        const pNow = Math.max(0, (elapsed - POP_PHASE_MS) / GLIDE_PHASE_MS);
+        const lagP = Math.max(0, pNow - (idx + 1) * 0.055);
+        const sPos = evaluateGlidePoint(lagP);
+        const sparkOpacity = Math.max(
+          0,
+          (0.85 - idx * 0.13) * (1 - Math.max(0, raw - 0.7) / 0.3)
+        );
+        const sparkScale = Math.max(0.3, 1.05 - idx * 0.13);
+        sparkEl.style.transform = `translate3d(${sPos.x - 4}px, ${sPos.y - 4}px, 0) scale(${sparkScale})`;
         sparkEl.style.opacity = String(sparkOpacity);
       });
 
@@ -90,7 +117,7 @@ function ParabolicFlaconFlight({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[80]">
-      {[0, 1, 2, 3, 4].map((idx) => (
+      {[0, 1, 2, 3, 4, 5].map((idx) => (
         <span
           key={idx}
           ref={(el) => {
@@ -98,24 +125,37 @@ function ParabolicFlaconFlight({
           }}
           style={{
             opacity: 0,
-            background: "radial-gradient(circle, #F3E2B3 0%, #D4AF37 70%, transparent 100%)",
+            background:
+              "radial-gradient(circle, #F7E8BD 0%, #D4AF37 65%, transparent 100%)",
           }}
           className="fixed left-0 top-0 h-2 w-2 rounded-full will-change-transform"
         />
       ))}
 
+      {/* 84px × 104px Real Product Photo Card */}
       <div
-        ref={tokenRef}
-        style={{ opacity: 0 }}
-        className="fixed left-0 top-0 flex h-11 w-8 flex-col items-center justify-center rounded-md border border-[#F3E2B3]/70 bg-[#0E0D0C]/95 shadow-[0_0_24px_rgba(212,175,55,0.55)] will-change-transform"
+        ref={cardRef}
+        style={{
+          opacity: 0,
+          transformOrigin: "center center",
+        }}
+        className="fixed left-0 top-0 h-[104px] w-[84px] overflow-hidden rounded-xl border-[1.5px] border-[#D4AF37]/90 bg-[#0E0D0C] shadow-[0_14px_38px_rgba(212,175,55,0.45),0_8px_22px_rgba(0,0,0,0.75)] will-change-transform"
       >
-        <span className="h-2 w-3 rounded-t-sm bg-[#1A1815] border-b border-[#D4AF37]" />
-        <span
-          className="mt-0.5 h-5 w-5 rounded-[3px] border border-[#D4AF37]/50"
-          style={{
-            background: `linear-gradient(180deg, #F3E2B3 0%, ${flight.accentColor} 100%)`,
-          }}
+        <Image
+          src={flight.imageSrc}
+          alt={flight.scentLabel}
+          fill
+          unoptimized
+          sizes="84px"
+          className="scale-[1.08] object-cover object-center"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#070708]/90 via-[#070708]/45 to-transparent"
+        />
+        <span className="absolute inset-x-1 bottom-1 truncate text-center text-[8px] font-semibold uppercase tracking-[0.16em] text-[#F3E2B3]">
+          {flight.sizeLabel}
+        </span>
       </div>
     </div>
   );

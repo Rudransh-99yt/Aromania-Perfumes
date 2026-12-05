@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Instagram, X } from "lucide-react";
 import { STORE_CONFIG } from "@/config/storeConfig";
@@ -27,13 +28,24 @@ export function Footer() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-8 border-b border-[rgba(212,175,55,0.16)] pb-10 md:flex-row md:items-center">
             <div>
-              <p className="font-serif text-2xl tracking-[0.22em] text-[#F7F3EB]">
-                {STORE_CONFIG.brand.name}
-              </p>
-              <p className="mt-1 text-[11px] uppercase tracking-[0.26em] text-[#D4AF37]">
-                {STORE_CONFIG.brand.tagline}
-              </p>
-              <p className="mt-3 max-w-md text-xs leading-relaxed text-[#9E968A]">
+              <div className="flex items-center gap-3">
+                <Image
+                  src="/images/brand/logo-emblem.png"
+                  alt="AROMANIA Lotus-A emblem"
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 shrink-0 object-contain"
+                />
+                <div>
+                  <p className="font-serif text-2xl leading-none tracking-[0.22em] text-[#F7F3EB]">
+                    {STORE_CONFIG.brand.name}
+                  </p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.26em] text-[#D4AF37]">
+                    {STORE_CONFIG.brand.tagline}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3.5 max-w-md text-xs leading-relaxed text-[#9E968A]">
                 {STORE_CONFIG.brand.positioning} •{" "}
                 {STORE_CONFIG.brand.concentration} • Dispatch in{" "}
                 {STORE_CONFIG.shipping.dispatchWindow}.
