@@ -153,6 +153,7 @@ export const STORE_CONFIG = {
   },
   pricing: {
     "50ml": 349,
+    "50mlMrp": 499,
     "10ml": 129,
     "10mlMrp": 199,
     duo: 258,
@@ -200,6 +201,7 @@ export const TRAY_PACK_SPECS: Record<
     slotCount: number;
     price: number;
     mrp: number;
+    discountLabel: string;
     savingsLabel: string;
     productId: "discovery-duo" | "discovery-trio" | "discovery-vault6";
     cartTitle: string;
@@ -212,6 +214,7 @@ export const TRAY_PACK_SPECS: Record<
     slotCount: 2,
     price: 258,
     mrp: 398,
+    discountLabel: "35% OFF",
     savingsLabel: "100% Cashback • ₹258 Voucher",
     productId: "discovery-duo",
     cartTitle: "2-Tester Discovery Duo",
@@ -223,6 +226,7 @@ export const TRAY_PACK_SPECS: Record<
     slotCount: 3,
     price: 369,
     mrp: 597,
+    discountLabel: "38% OFF",
     savingsLabel: "Save ₹18 + ₹258 Bottle Credit",
     productId: "discovery-trio",
     cartTitle: "3-Tester Discovery Trio",
@@ -234,6 +238,7 @@ export const TRAY_PACK_SPECS: Record<
     slotCount: 6,
     price: 649,
     mrp: 1194,
+    discountLabel: "46% OFF",
     savingsLabel: "Save ₹125 + ₹258 Bottle Credit",
     productId: "discovery-vault6",
     cartTitle: "All 6 Vault Discovery Box",

@@ -12,6 +12,7 @@ import {
 export interface ResolvedCampaignSlide {
   id: string;
   eyebrow: string;
+  scentName: string;
   headline: string;
   subtitle: string;
   fragranceId: FragranceId;
@@ -130,6 +131,7 @@ export function resolveCampaignSlides(): ResolvedCampaignSlide[] {
   return EDITORIAL_CAMPAIGNS.map((slide) => ({
     id: slide.id,
     eyebrow: slide.eyebrow,
+    scentName: FRAGRANCE_MAP[slide.fragranceId]?.name ?? slide.headline,
     headline: slide.headline,
     subtitle: slide.subtitle,
     fragranceId: slide.fragranceId,

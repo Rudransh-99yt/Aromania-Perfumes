@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Play, ShoppingBag, Volume2, VolumeX } from "lucide-react";
 import { FRAGRANCE_MAP, STORE_CONFIG } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 import type { ResolvedShoppableReel } from "@/lib/resolveMedia";
 
 function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
@@ -17,7 +17,8 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const fragrance = FRAGRANCE_MAP[reel.fragranceId];
-  const price = STORE_CONFIG.pricing[reel.size];
+  const priceAnchor = getPriceAnchor(reel.size);
+  const price = priceAnchor.price;
 
   const toggleAudio = () => {
     const nextMuted = !muted;
@@ -101,8 +102,13 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
             <p className="truncate font-serif text-base text-[#F7F3EB] transition-colors hover:text-[#F3E2B3]">
               {fragrance.name}
             </p>
-            <p className="tabular-nums text-[10px] text-[#9E968A]">
-              {reel.size} • {formatINR(price)}
+            <p className="tabular-nums flex items-baseline gap-1.5 text-[10px] text-[#9E968A]">
+              <span>{reel.size} •</span>
+              <span className="line-through">{formatINR(priceAnchor.mrp)}</span>
+              <span className="font-medium text-[#F3E2B3]">{formatINR(price)}</span>
+              <span className="font-medium text-emerald-400/90">
+                {priceAnchor.discountText}
+              </span>
             </p>
           </Link>
 

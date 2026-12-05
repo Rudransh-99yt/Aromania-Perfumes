@@ -13,7 +13,7 @@ import {
   TrayPackSize,
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 import { TesterVial10ml } from "@/components/TesterVial10ml";
 
 const TRAY_PACK_ORDER: TrayPackSize[] = ["duo", "trio", "vault6"];
@@ -386,11 +386,20 @@ export function DiscoveryTray() {
                           {spec.label}
                         </span>
                         <span
-                          className={`tabular-nums block text-[10px] leading-tight ${
-                            active ? "text-[#070708]/80" : "text-[#D4AF37]"
+                          className={`tabular-nums flex items-baseline justify-center gap-1 text-[10px] leading-tight ${
+                            active ? "text-[#070708]/85" : "text-[#D4AF37]"
                           }`}
                         >
-                          {formatINR(spec.price)}
+                          <span
+                            className={`text-[9px] line-through ${
+                              active ? "text-[#070708]/55" : "text-[#9E968A]"
+                            }`}
+                          >
+                            {formatINR(spec.mrp)}
+                          </span>
+                          <span className="font-semibold">
+                            {formatINR(spec.price)}
+                          </span>
                         </span>
                       </button>
                     );
@@ -398,7 +407,7 @@ export function DiscoveryTray() {
                 </div>
 
                 <span className="text-center text-[10px] uppercase tracking-[0.18em] text-[#D4AF37] sm:text-left xl:text-right">
-                  {packSpec.savingsLabel}
+                  {packSpec.discountLabel} • {packSpec.savingsLabel}
                 </span>
               </div>
 
@@ -652,6 +661,16 @@ export function DiscoveryTray() {
                           }`}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-[#9E968A]">
+                      <span className="tabular-nums mr-1.5 line-through">
+                        {formatINR(packSpec.mrp)}
+                      </span>
+                      <span className="tabular-nums mr-1.5 font-medium text-[#F3E2B3]">
+                        {formatINR(packSpec.price)}
+                      </span>
+                      <span className="mr-1.5 text-emerald-400/90 font-medium">
+                        {getPriceAnchor(packSize).discountText}
+                      </span>
+                      <span aria-hidden="true">• </span>
                       {moodSummary ||
                         (isHydrated && activeAvailableVoucher
                           ? `Active Credit: ${activeAvailableVoucher.code}`

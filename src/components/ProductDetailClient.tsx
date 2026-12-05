@@ -21,7 +21,7 @@ import {
   STORE_CONFIG,
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 import { PincodeLookupResult } from "@/lib/pincodeFallback";
 import { ScentEvolutionScrubber } from "@/components/ScentEvolutionScrubber";
 import { ProductReviewsSection } from "@/components/ProductReviewsSection";
@@ -60,7 +60,8 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
 
   const slides = fragrance.gallery;
   const currentSlide = slides[activeSlide] ?? slides[0];
-  const price = STORE_CONFIG.pricing[size];
+  const priceAnchor = getPriceAnchor(size);
+  const price = priceAnchor.price;
   const reviewCount = SCENT_REVIEWS[fragrance.id]?.length ?? 4;
 
   const stepSlide = (delta: number) => {
@@ -237,9 +238,17 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     </span>
                   </a>
 
-                  <p className="tabular-nums font-serif text-3xl text-[#F3E2B3]">
-                    {formatINR(price)}
-                  </p>
+                  <div className="tabular-nums flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-sm text-[#9E968A] line-through">
+                      {formatINR(priceAnchor.mrp)}
+                    </span>
+                    <p className="font-serif text-3xl text-[#F3E2B3]">
+                      {formatINR(price)}
+                    </p>
+                    <span className="rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#070708]">
+                      {priceAnchor.discountBadge}
+                    </span>
+                  </div>
                 </div>
               </div>
 

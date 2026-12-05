@@ -125,11 +125,70 @@ export function sanitizePlainText(raw: string | null | undefined, maxLen = 200):
     .slice(0, maxLen);
 }
 
+export interface PriceAnchor {
+  price: number;
+  mrp: number;
+  discountPct: number;
+  discountBadge: string;
+  discountText: string;
+}
+
+const PRICE_ANCHOR_TABLE: Record<
+  BottleSize | TrayPackSize,
+  { price: number; mrp: number }
+> = {
+  "50ml": {
+    price: STORE_CONFIG.pricing["50ml"],
+    mrp: STORE_CONFIG.pricing["50mlMrp"],
+  },
+  "10ml": {
+    price: STORE_CONFIG.pricing["10ml"],
+    mrp: STORE_CONFIG.pricing["10mlMrp"],
+  },
+  duo: {
+    price: TRAY_PACK_SPECS.duo.price,
+    mrp: TRAY_PACK_SPECS.duo.mrp,
+  },
+  trio: {
+    price: TRAY_PACK_SPECS.trio.price,
+    mrp: TRAY_PACK_SPECS.trio.mrp,
+  },
+  vault6: {
+    price: TRAY_PACK_SPECS.vault6.price,
+    mrp: TRAY_PACK_SPECS.vault6.mrp,
+  },
+};
+
+/** Display-only MRP and percentage savings metadata; checkout math uses selling price unchanged. */
+export function getPriceAnchor(variant: BottleSize | TrayPackSize): PriceAnchor {
+  const entry = PRICE_ANCHOR_TABLE[variant];
+  const discountPct = Math.max(
+    0,
+    Math.round(((entry.mrp - entry.price) / entry.mrp) * 100)
+  );
+  return {
+    price: entry.price,
+    mrp: entry.mrp,
+    discountPct,
+    discountBadge: `${discountPct}% OFF`,
+    discountText: `${discountPct}% off`,
+  };
+}
+
 export function getUnitPrice(item: Pick<CartItem, "kind" | "size">): number {
   if (item.kind === "duo") {
     return getTrayPackSpec(item.size).price;
   }
   return STORE_CONFIG.pricing[item.size];
+}
+
+export function getUnitPriceAnchor(
+  item: Pick<CartItem, "kind" | "size">
+): PriceAnchor {
+  if (item.kind === "duo") {
+    return getPriceAnchor(getTrayPackSpec(item.size).size);
+  }
+  return getPriceAnchor(item.size as BottleSize);
 }
 
 export function formatINR(amount: number): string {

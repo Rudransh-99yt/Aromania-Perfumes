@@ -120,40 +120,56 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             <Link
               href="/"
               aria-label="AROMANIA Home"
-              className="hidden items-center focus:outline-none sm:flex"
+              className="group hidden items-center gap-2.5 py-1 focus:outline-none sm:flex"
             >
               <Image
-                src="/images/brand/logo-full.png"
-                alt="AROMANIA — Essence of Elegance"
-                width={155}
-                height={90}
+                src="/images/brand/logo-emblem.png"
+                alt="AROMANIA Lotus-A monogram"
+                width={40}
+                height={40}
                 priority
-                className="h-9 w-auto object-contain transition-[filter] duration-200 hover:brightness-110"
+                className="h-9 w-9 shrink-0 object-contain transition-[filter] duration-200 group-hover:brightness-110 md:h-10 md:w-10"
               />
+              <span className="flex flex-col leading-none">
+                <span className="font-serif text-lg font-semibold uppercase tracking-[0.26em] text-[#F7F3EB] md:text-xl">
+                  AROMANIA
+                </span>
+                <span className="mt-1 whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.28em] text-[#D4AF37] md:text-[10px]">
+                  ESSENCE OF ELEGANCE
+                </span>
+              </span>
             </Link>
           </div>
         ) : (
           <Link
             href="/#atelier"
             aria-label="AROMANIA — Essence of Elegance"
-            className="flex shrink-0 items-center py-1 focus:outline-none"
+            className="group flex shrink-0 items-center gap-2 py-1 focus:outline-none sm:gap-2.5"
           >
             <Image
-              src="/images/brand/logo-full.png"
-              alt="AROMANIA — Essence of Elegance"
-              width={180}
-              height={105}
+              src="/images/brand/logo-emblem.png"
+              alt="AROMANIA Lotus-A monogram"
+              width={40}
+              height={40}
               priority
-              className="h-9 w-auto object-contain transition-[filter] duration-200 hover:brightness-110 md:h-11"
+              className="h-9 w-9 shrink-0 object-contain transition-[filter] duration-200 group-hover:brightness-110 md:h-10 md:w-10"
             />
+            <span className="flex flex-col leading-none">
+              <span className="font-serif text-lg font-semibold uppercase tracking-[0.26em] text-[#F7F3EB] md:text-xl">
+                AROMANIA
+              </span>
+              <span className="mt-1 whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.28em] text-[#D4AF37] md:text-[10px]">
+                ESSENCE OF ELEGANCE
+              </span>
+            </span>
           </Link>
         )}
 
-        {/* Mobile Active Section Indicator Pill */}
+        {/* Active Section Indicator Pill (shown on wider phones/tablets >=480px where horizontal logo has room) */}
         {!backHref && (
           <a
             href={`#${activeMeta.id}`}
-            className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 md:hidden"
+            className="hidden min-[480px]:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 md:hidden"
           >
             <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#D4AF37]" />
             <span className="whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.12em] text-[#F3E2B3]">

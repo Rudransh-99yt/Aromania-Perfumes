@@ -25,6 +25,7 @@ import {
   formatTraySelectionNames,
   getTrayPackSpec,
   getUnitPrice,
+  getUnitPriceAnchor,
 } from "@/lib/pricing";
 import { GiftNoteSelector } from "@/components/GiftNoteSelector";
 import { CartItemThumbnail } from "@/components/CartItemThumbnail";
@@ -199,8 +200,10 @@ export function BagDrawer() {
               ) : (
                 <>
                   {cart.map((item) => {
+                    const unitAnchor = getUnitPriceAnchor(item);
                     const unitPrice = getUnitPrice(item);
                     const lineTotal = unitPrice * item.qty;
+                    const lineMrp = unitAnchor.mrp * item.qty;
 
                     if (item.kind === "duo") {
                       const spec = getTrayPackSpec(item.size);
@@ -268,9 +271,17 @@ export function BagDrawer() {
                               </button>
                             </div>
 
-                            <p className="tabular-nums font-serif text-lg text-[#F3E2B3]">
-                              {formatINR(lineTotal)}
-                            </p>
+                            <div className="tabular-nums flex items-baseline gap-1.5">
+                              <span className="text-xs text-[#9E968A] line-through">
+                                {formatINR(lineMrp)}
+                              </span>
+                              <p className="font-serif text-lg text-[#F3E2B3]">
+                                {formatINR(lineTotal)}
+                              </p>
+                              <span className="text-[10px] font-medium text-emerald-400/90">
+                                {unitAnchor.discountText}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       );
@@ -352,9 +363,17 @@ export function BagDrawer() {
                               </button>
                             </div>
 
-                            <p className="tabular-nums font-serif text-lg text-[#F3E2B3]">
-                              {formatINR(lineTotal)}
-                            </p>
+                            <div className="tabular-nums flex items-baseline gap-1.5">
+                              <span className="text-xs text-[#9E968A] line-through">
+                                {formatINR(lineMrp)}
+                              </span>
+                              <p className="font-serif text-lg text-[#F3E2B3]">
+                                {formatINR(lineTotal)}
+                              </p>
+                              <span className="text-[10px] font-medium text-emerald-400/90">
+                                {unitAnchor.discountText}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>

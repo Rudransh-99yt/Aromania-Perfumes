@@ -11,14 +11,14 @@ import {
   STORE_CONFIG,
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 
 function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
   const { addToBagWithFlight } = useStore();
   const [size, setSize] = useState<BottleSize>("50ml");
   const cardMediaRef = useRef<HTMLAnchorElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
-  const price = STORE_CONFIG.pricing[size];
+  const priceAnchor = getPriceAnchor(size);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.18)] bg-[#0E0D0C]/90 transition-all duration-300 hover:-translate-y-1 hover:border-[rgba(212,175,55,0.45)]">
@@ -44,21 +44,33 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="scale-[1.11] object-cover opacity-0 transition-opacity duration-500 md:group-hover:opacity-100"
         />
+
+        <span className="tabular-nums pointer-events-none absolute left-3.5 top-3.5 z-10 rounded-full bg-[#D4AF37] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#070708] shadow-[0_4px_14px_rgba(0,0,0,0.45)]">
+          {priceAnchor.discountBadge}
+        </span>
       </Link>
 
       {/* Decluttered 3-Line Card Body */}
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <Link
               href={`/product/${fragrance.id}`}
               className="font-serif text-2xl text-[#F7F3EB] transition-colors hover:text-[#F3E2B3]"
             >
               {fragrance.name}
             </Link>
-            <span className="tabular-nums font-serif text-xl text-[#F3E2B3]">
-              {formatINR(price)}
-            </span>
+            <div className="tabular-nums flex items-baseline gap-1.5 whitespace-nowrap">
+              <span className="text-xs text-[#9E968A] line-through">
+                {formatINR(priceAnchor.mrp)}
+              </span>
+              <span className="font-serif text-xl font-medium text-[#F7F3EB]">
+                {formatINR(priceAnchor.price)}
+              </span>
+              <span className="text-xs font-medium text-emerald-400/90">
+                {priceAnchor.discountText}
+              </span>
+            </div>
           </div>
           <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-[#D4AF37]">
             {fragrance.shortVibe}

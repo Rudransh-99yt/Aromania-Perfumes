@@ -21,7 +21,7 @@ import {
   STORE_CONFIG,
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 import { playSpritzSound } from "@/lib/spritzAudio";
 import { LuxuryBottle } from "@/components/LuxuryBottle";
 import {
@@ -80,7 +80,8 @@ export function FragranceVaultHero() {
 
   const activeFragrance = FRAGRANCES[activeIndex];
   const wordmark = activeFragrance.heroWordmark;
-  const activePrice = STORE_CONFIG.pricing[selectedSize];
+  const activePriceAnchor = getPriceAnchor(selectedSize);
+  const activePrice = activePriceAnchor.price;
   const activeSpritzBurst =
     spritzState && spritzState.fragranceId === activeFragrance.id
       ? spritzState
@@ -663,9 +664,9 @@ export function FragranceVaultHero() {
         </div>
 
         {/* Sleek Compact Frosted-Obsidian Floating Pill Control Dock */}
-        <div className="mx-auto mt-4 flex max-w-3xl flex-col items-center gap-3">
+        <div className="mx-auto mt-4 flex max-w-[820px] flex-col items-center gap-3">
           <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C]/88 px-4 py-2.5 shadow-[0_18px_45px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:flex-nowrap sm:rounded-full sm:px-5">
-            <div className="flex items-baseline gap-3">
+            <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
               <Link
                 href={`/product/${activeFragrance.id}`}
                 className="font-serif text-xl text-[#F7F3EB] transition-colors hover:text-[#F3E2B3] sm:text-2xl"
@@ -673,9 +674,17 @@ export function FragranceVaultHero() {
                 {activeFragrance.name}
               </Link>
               <span className="text-[#D4AF37]/40">•</span>
-              <span className="tabular-nums font-serif text-xl font-medium text-[#F3E2B3]">
-                {formatINR(activePrice)}
-              </span>
+              <div className="tabular-nums flex items-baseline gap-2 whitespace-nowrap">
+                <span className="text-xs text-[#9E968A] line-through">
+                  {formatINR(activePriceAnchor.mrp)}
+                </span>
+                <span className="font-serif text-xl font-medium text-[#F3E2B3]">
+                  {formatINR(activePrice)}
+                </span>
+                <span className="rounded-full border border-[rgba(212,175,55,0.36)] bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F3E2B3]">
+                  {activePriceAnchor.discountBadge}
+                </span>
+              </div>
             </div>
 
             <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">

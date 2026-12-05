@@ -16,7 +16,7 @@ import {
   STORE_CONFIG,
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
-import { formatINR } from "@/lib/pricing";
+import { formatINR, getPriceAnchor } from "@/lib/pricing";
 
 function getMinimalNotePills(fragrance: FragranceSKU): string[] {
   const topNote = fragrance.notes.top[0] ?? "";
@@ -48,6 +48,7 @@ function FinderMatchCard({
   const matchImgRef = useRef<HTMLAnchorElement | null>(null);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const pills = getMinimalNotePills(fragrance);
+  const priceAnchor = getPriceAnchor(selectedSize);
 
   return (
     <div
@@ -91,6 +92,9 @@ function FinderMatchCard({
               sizes="(max-width: 640px) 84px, 112px"
               className="scale-[1.11] object-cover object-center transition-transform duration-500 hover:scale-[1.15]"
             />
+            <span className="tabular-nums pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-[#D4AF37] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#070708] shadow-sm">
+              {priceAnchor.discountBadge}
+            </span>
           </Link>
 
           <div className="min-w-0">
@@ -101,6 +105,18 @@ function FinderMatchCard({
               {fragrance.name}
             </Link>
             <p className="mt-0.5 text-xs text-[#9E968A]">{fragrance.family}</p>
+
+            <div className="tabular-nums mt-2 flex flex-wrap items-baseline gap-1.5">
+              <span className="text-xs text-[#9E968A] line-through">
+                {formatINR(priceAnchor.mrp)}
+              </span>
+              <span className="font-serif text-xl font-medium text-[#F7F3EB]">
+                {formatINR(priceAnchor.price)}
+              </span>
+              <span className="text-xs font-medium text-emerald-400/90">
+                {priceAnchor.discountText}
+              </span>
+            </div>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
               {pills.map((note) => (
@@ -336,8 +352,15 @@ export function ScentFinder() {
                 {/* High-Converting 1-Tap Cashback Duo Bridge */}
                 <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[rgba(212,175,55,0.42)] bg-gradient-to-r from-[#1C160C] via-[#12100E] to-[#1C160C] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
                   <p className="text-xs leading-relaxed text-[#F3E2B3] sm:text-sm">
-                    Can&apos;t decide? Try both matches as 10ml vials for ₹258,
-                    with 100% cashback toward your full bottle.
+                    Can&apos;t decide? Try both matches as 10ml vials for{" "}
+                    <span className="tabular-nums text-[#9E968A] line-through">
+                      {formatINR(STORE_CONFIG.pricing.duoMrp)}
+                    </span>{" "}
+                    <span className="tabular-nums font-semibold">
+                      {formatINR(STORE_CONFIG.pricing.duo)}
+                    </span>{" "}
+                    <span className="text-emerald-400/90">(35% off)</span>, with
+                    100% cashback toward your full bottle.
                   </p>
 
                   <button

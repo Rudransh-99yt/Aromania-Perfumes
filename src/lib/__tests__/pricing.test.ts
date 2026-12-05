@@ -3,6 +3,7 @@ import {
   calculateOrderTotals,
   CartItem,
   generateCashbackVoucherCode,
+  getPriceAnchor,
   makeDuoItemKey,
   makeSingleItemKey,
 } from "@/lib/pricing";
@@ -220,5 +221,43 @@ describe("AROMANIA pricing & cashback engine", () => {
     });
     expect(stackedAttempt.appliedCouponCode).toBeNull();
     expect(stackedAttempt.promoDiscount).toBe(0);
+  });
+
+  it("computes consistent display-only MRP and discount percentages across all bottle and tray SKUs", () => {
+    expect(getPriceAnchor("50ml")).toEqual({
+      price: 349,
+      mrp: 499,
+      discountPct: 30,
+      discountBadge: "30% OFF",
+      discountText: "30% off",
+    });
+    expect(getPriceAnchor("10ml")).toEqual({
+      price: 129,
+      mrp: 199,
+      discountPct: 35,
+      discountBadge: "35% OFF",
+      discountText: "35% off",
+    });
+    expect(getPriceAnchor("duo")).toEqual({
+      price: 258,
+      mrp: 398,
+      discountPct: 35,
+      discountBadge: "35% OFF",
+      discountText: "35% off",
+    });
+    expect(getPriceAnchor("trio")).toEqual({
+      price: 369,
+      mrp: 597,
+      discountPct: 38,
+      discountBadge: "38% OFF",
+      discountText: "38% off",
+    });
+    expect(getPriceAnchor("vault6")).toEqual({
+      price: 649,
+      mrp: 1194,
+      discountPct: 46,
+      discountBadge: "46% OFF",
+      discountText: "46% off",
+    });
   });
 });
