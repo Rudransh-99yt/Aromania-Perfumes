@@ -22,18 +22,17 @@ export interface ResolvedCampaignSlide {
 export interface HeroCarouselSlide {
   id:
     | "black-aura"
-    | "vanilla-coffee"
     | "floral-bloom"
-    | "white-oud"
     | "fresh-breeze"
-    | "silky-smooth";
+    | "vanilla-coffee"
+    | "silky-smooth"
+    | "white-oud";
   fragranceId: FragranceId;
   title: string;
   secondaryLabel: string;
   eyebrow: string;
   caption: string;
   primaryImageSrc: string;
-  bottleImageSrc: string;
   crestTopText: string;
   crestHighlight: string;
   crestBottomText: string;
@@ -69,31 +68,15 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       secondaryLabel: "Black Aura",
       eyebrow: "DATE WEAR • 25% EXTRAIT",
       caption:
-        "Smoked agarwood, cardamom, and Haitian vetiver crafted to linger past midnight.",
-      primaryImageSrc: firstExisting(["/images/campaigns/couple-hero.png"]),
-      bottleImageSrc: FRAGRANCE_MAP["black-aura"].heroImage,
+        "Nutmeg, cardamom, aged agarwood, and Haitian vetiver built to linger past midnight.",
+      primaryImageSrc: firstExisting([
+        "/images/campaigns/hero-1-black-aura.png",
+        FRAGRANCE_MAP["black-aura"].lifestyleImage,
+      ]),
       crestTopText: "UP TO",
       crestHighlight: "35%",
       crestBottomText: "OFF",
       ambientHex: "rgba(205, 214, 226, 0.16)",
-    },
-    {
-      id: "vanilla-coffee",
-      fragranceId: "vanilla-coffee",
-      title: "Velvet Roast",
-      secondaryLabel: "Vanilla Coffee",
-      eyebrow: "EVENING GOURMAND • 25% EXTRAIT",
-      caption:
-        "Dark roasted espresso, spiced cinnamon, and creamy Madagascar vanilla.",
-      primaryImageSrc: firstExisting([
-        "/images/campaigns/vanilla-hero.png",
-        "/images/campaigns/banner-1.png",
-      ]),
-      bottleImageSrc: FRAGRANCE_MAP["vanilla-coffee"].heroImage,
-      crestTopText: "UP TO",
-      crestHighlight: "35%",
-      crestBottomText: "OFF",
-      ambientHex: "rgba(218, 152, 72, 0.20)",
     },
     {
       id: "floral-bloom",
@@ -102,34 +85,15 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       secondaryLabel: "Floral Bloom",
       eyebrow: "SOFT FLORAL • 25% EXTRAIT",
       caption:
-        "Dewy peony and mandarin orange blooming into velvety Damask rose and sandalwood.",
+        "Dewy peony, mandarin orange, Damask rose, and creamy sandalwood.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/floral-hero.png",
+        "/images/campaigns/hero-2-floral-bloom.png",
         FRAGRANCE_MAP["floral-bloom"].lifestyleImage,
       ]),
-      bottleImageSrc: FRAGRANCE_MAP["floral-bloom"].heroImage,
       crestTopText: "UP TO",
       crestHighlight: "35%",
       crestBottomText: "OFF",
-      ambientHex: "rgba(232, 160, 180, 0.19)",
-    },
-    {
-      id: "white-oud",
-      fragranceId: "white-oud",
-      title: "Smoked Atelier",
-      secondaryLabel: "White Oud",
-      eyebrow: "SIGNATURE OUD • 25% EXTRAIT",
-      caption:
-        "Crisp artemisia citrus melting into sweet tobacco, warm amber, and noble oud.",
-      primaryImageSrc: firstExisting([
-        "/images/campaigns/oud-hero.png",
-        FRAGRANCE_MAP["white-oud"].lifestyleImage,
-      ]),
-      bottleImageSrc: FRAGRANCE_MAP["white-oud"].heroImage,
-      crestTopText: "UP TO",
-      crestHighlight: "35%",
-      crestBottomText: "OFF",
-      ambientHex: "rgba(212, 175, 55, 0.20)",
+      ambientHex: "rgba(232, 160, 180, 0.18)",
     },
     {
       id: "fresh-breeze",
@@ -138,16 +102,32 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       secondaryLabel: "Fresh Breeze",
       eyebrow: "DAYTIME FRESH • 25% EXTRAIT",
       caption:
-        "Chilled grapefruit zest, crushed mint, and crisp cedarwood built for bright Indian heat.",
+        "Chilled grapefruit zest, crushed mint, white jasmine, and crisp cedarwood.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/fresh-hero.png",
+        "/images/campaigns/hero-3-fresh-breeze.png",
         FRAGRANCE_MAP["fresh-breeze"].lifestyleImage,
       ]),
-      bottleImageSrc: FRAGRANCE_MAP["fresh-breeze"].heroImage,
       crestTopText: "UP TO",
       crestHighlight: "35%",
       crestBottomText: "OFF",
       ambientHex: "rgba(143, 211, 255, 0.18)",
+    },
+    {
+      id: "vanilla-coffee",
+      fragranceId: "vanilla-coffee",
+      title: "Velvet Roast",
+      secondaryLabel: "Vanilla Coffee",
+      eyebrow: "EVENING GOURMAND • 25% EXTRAIT",
+      caption:
+        "Dark roasted coffee beans, spiced cinnamon, praline, and Madagascar vanilla.",
+      primaryImageSrc: firstExisting([
+        "/images/campaigns/hero-4-vanilla-coffee.png",
+        FRAGRANCE_MAP["vanilla-coffee"].lifestyleImage,
+      ]),
+      crestTopText: "UP TO",
+      crestHighlight: "35%",
+      crestBottomText: "OFF",
+      ambientHex: "rgba(218, 152, 72, 0.20)",
     },
     {
       id: "silky-smooth",
@@ -156,16 +136,32 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       secondaryLabel: "Silky Smooth",
       eyebrow: "SENSUAL WARMTH • 25% EXTRAIT",
       caption:
-        "Luminous saffron, spun ambergris, and warm cashmeran draped gently on skin.",
+        "Luminous saffron, spun ambergris, Virginia cedar, and warm cashmeran.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/silky-hero.png",
+        "/images/campaigns/hero-5-silky-smooth.png",
         FRAGRANCE_MAP["silky-smooth"].lifestyleImage,
       ]),
-      bottleImageSrc: FRAGRANCE_MAP["silky-smooth"].heroImage,
       crestTopText: "UP TO",
       crestHighlight: "35%",
       crestBottomText: "OFF",
       ambientHex: "rgba(236, 178, 148, 0.19)",
+    },
+    {
+      id: "white-oud",
+      fragranceId: "white-oud",
+      title: "Smoked Atelier",
+      secondaryLabel: "White Oud",
+      eyebrow: "SIGNATURE OUD • 25% EXTRAIT",
+      caption:
+        "Bright artemisia citrus, sweet tobacco, golden amber, and noble oud.",
+      primaryImageSrc: firstExisting([
+        "/images/campaigns/hero-6-white-oud.png",
+        FRAGRANCE_MAP["white-oud"].lifestyleImage,
+      ]),
+      crestTopText: "UP TO",
+      crestHighlight: "35%",
+      crestBottomText: "OFF",
+      ambientHex: "rgba(212, 175, 55, 0.20)",
     },
   ];
 }

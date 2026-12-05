@@ -37,9 +37,9 @@ export const metadata: Metadata = {
       "25% Oil Concentration • Up to 12-hour longevity. Discover six luxury Extraits and our 10ml Discovery Tray.",
     images: [
       {
-        url: "/images/campaigns/banner-1.png",
-        width: 1220,
-        height: 1540,
+        url: "/images/campaigns/hero-1-black-aura.png",
+        width: 896,
+        height: 1200,
         alt: "AROMANIA — Essence of Elegance Extrait de Parfum",
       },
     ],
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     title: "AROMANIA — Essence of Elegance | 25% Extrait De Parfum",
     description:
       "25% Oil Concentration • Up to 12-hour longevity. Built for Indian weather.",
-    images: ["/images/campaigns/banner-1.png"],
+    images: ["/images/campaigns/hero-1-black-aura.png"],
   },
 };
 

@@ -42,6 +42,14 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
 
     const heroSlides = resolveHeroCarouselSlides();
     expect(heroSlides).toHaveLength(6);
+    expect(heroSlides.map((s) => s.primaryImageSrc)).toEqual([
+      "/images/campaigns/hero-1-black-aura.png",
+      "/images/campaigns/hero-2-floral-bloom.png",
+      "/images/campaigns/hero-3-fresh-breeze.png",
+      "/images/campaigns/hero-4-vanilla-coffee.png",
+      "/images/campaigns/hero-5-silky-smooth.png",
+      "/images/campaigns/hero-6-white-oud.png",
+    ]);
     for (const heroSlide of heroSlides) {
       const primaryFull = path.join(
         publicDir,
@@ -50,14 +58,6 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
       expect(
         fs.existsSync(primaryFull),
         `Missing hero slide asset: ${heroSlide.primaryImageSrc}`
-      ).toBe(true);
-      const bottleFull = path.join(
-        publicDir,
-        heroSlide.bottleImageSrc.replace(/^\//, "")
-      );
-      expect(
-        fs.existsSync(bottleFull),
-        `Missing hero bottle asset: ${heroSlide.bottleImageSrc}`
       ).toBe(true);
     }
 

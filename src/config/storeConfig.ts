@@ -768,7 +768,7 @@ export const EDITORIAL_CAMPAIGNS: EditorialCampaignSlide[] = [
     subtitle:
       "Roasted coffee, cinnamon, and velvety vanilla crafted at 25% Extrait concentration for unforgettable evenings.",
     fragranceId: "vanilla-coffee",
-    preferredBannerPath: "/images/campaigns/banner-1.png",
+    preferredBannerPath: "/images/campaigns/hero-4-vanilla-coffee.png",
     fallbackBannerPath: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.45.18.png",
     ctaLabel: "Explore Vanilla Coffee",
   },
@@ -779,7 +779,7 @@ export const EDITORIAL_CAMPAIGNS: EditorialCampaignSlide[] = [
     subtitle:
       "Dewy peony, mandarin orange, and Damask rose anchored by warm sandalwood for graceful all-day sillage.",
     fragranceId: "floral-bloom",
-    preferredBannerPath: "/images/campaigns/banner-2.png",
+    preferredBannerPath: "/images/campaigns/hero-2-floral-bloom.png",
     fallbackBannerPath: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.58.png",
     ctaLabel: "Explore Floral Bloom",
   },
@@ -790,7 +790,7 @@ export const EDITORIAL_CAMPAIGNS: EditorialCampaignSlide[] = [
     subtitle:
       "Bright artemisia citrus melting into freesia, sweet tobacco, and amber, built to hold through Indian warmth.",
     fragranceId: "white-oud",
-    preferredBannerPath: "/images/campaigns/banner-3.png",
+    preferredBannerPath: "/images/campaigns/hero-6-white-oud.png",
     fallbackBannerPath: "/images/white-oud/Pasted 05-12-2026 at 10.46.37.png",
     ctaLabel: "Explore White Oud",
   },
