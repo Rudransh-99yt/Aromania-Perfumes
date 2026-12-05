@@ -18,7 +18,6 @@ interface NavbarProps {
 }
 
 const TRACKED_SECTIONS = [
-  { id: "atelier", label: "Atelier", mobileLabel: "ATELIER" },
   { id: "vault", label: "Vault", mobileLabel: "THE VAULT" },
   { id: "discovery", label: "Discovery", mobileLabel: "DISCOVERY" },
   { id: "scent-finder", label: "Scent Finder", mobileLabel: "SCENT FINDER" },
@@ -37,7 +36,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
     bagImpactTick,
   } = useStore();
 
-  const [activeSection, setActiveSection] = useState<TrackedSectionId>("atelier");
+  const [activeSection, setActiveSection] = useState<TrackedSectionId | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
@@ -71,7 +70,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
 
     const pickByScrollPosition = () => {
       const triggerY = 175;
-      let current: TrackedSectionId = "atelier";
+      let current: TrackedSectionId | null = null;
       for (const { id, el } of elements) {
         if (el.getBoundingClientRect().top <= triggerY) {
           current = id;
@@ -110,8 +109,9 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
   }, [backHref]);
 
   const itemCount = isHydrated ? totals.itemCount : 0;
-  const activeMeta =
-    TRACKED_SECTIONS.find((s) => s.id === activeSection) ?? TRACKED_SECTIONS[0];
+  const activeMeta = activeSection
+    ? TRACKED_SECTIONS.find((s) => s.id === activeSection) ?? null
+    : null;
 
   const headerClass = backHref
     ? "sticky top-0 z-40 border-b border-[#D4AF37]/15 bg-[#070708]/95 backdrop-blur-md"
@@ -160,7 +160,14 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
           </div>
         ) : (
           <Link
-            href="/#atelier"
+            href="/"
+            onClick={(e) => {
+              if (window.location.pathname === "/") {
+                e.preventDefault();
+                setActiveSection(null);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
             aria-label="AROMANIA — Essence of Elegance"
             className="group flex shrink-0 items-center gap-2 py-1 focus:outline-none sm:gap-2.5"
           >
@@ -183,8 +190,8 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
           </Link>
         )}
 
-        {/* Active Section Indicator Pill (shown on wider phones/tablets 480px–1023px where horizontal logo has room) */}
-        {!backHref && (
+        {/* Active Section Indicator Pill (hidden on hero until #vault enters view; shown 480px–1023px) */}
+        {!backHref && activeMeta && (
           <a
             href={`#${activeMeta.id}`}
             className="hidden min-[480px]:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 lg:hidden"

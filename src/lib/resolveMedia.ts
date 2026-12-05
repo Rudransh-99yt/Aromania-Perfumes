@@ -149,7 +149,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
     {
       id: "white-oud",
       fragranceId: "white-oud",
-      title: "Smoked Atelier",
+      title: "Royal Oud",
       secondaryLabel: "White Oud",
       eyebrow: "SIGNATURE OUD • 25% EXTRAIT",
       caption:

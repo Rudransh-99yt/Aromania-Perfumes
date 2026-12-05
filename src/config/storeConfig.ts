@@ -148,7 +148,7 @@ export const STORE_CONFIG = {
     supportHours: "Mon – Sat, 10:00 AM – 7:00 PM IST",
     // Replace with live client studio address before production launch
     studioAddress:
-      "AROMANIA Atelier, Suite 402, Linking Road, Bandra West, Mumbai 400050",
+      "AROMANIA House, Suite 402, Linking Road, Bandra West, Mumbai 400050",
     amazonStoreNote: "Also Available On Amazon.in",
   },
   pricing: {
@@ -302,7 +302,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/white-oud/Pasted 05-12-2026 at 10.46.37.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],
@@ -383,7 +383,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.45.18.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],
@@ -470,7 +470,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/black-aura/Pasted 05-12-2026 at 10.52.23.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],
@@ -555,7 +555,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.58.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],
@@ -644,7 +644,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/fresh-breeze/Pasted 05-12-2026 at 10.43.31.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],
@@ -725,7 +725,7 @@ export const FRAGRANCES: FragranceSKU[] = [
       },
       {
         src: "/images/silky-smooth/Pasted 05-12-2026 at 10.51.13.png",
-        label: "Atelier Lifestyle",
+        label: "Signature Lifestyle",
         kind: "lifestyle",
       },
     ],

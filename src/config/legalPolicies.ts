@@ -87,7 +87,7 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
   shipping: {
     key: "shipping",
     title: "Shipping Policy",
-    subtitle: "Pan-India protective dispatch from our fragrance atelier.",
+    subtitle: "Pan-India protective dispatch from our fragrance house.",
     sections: [
       {
         heading: "Dispatch Window",

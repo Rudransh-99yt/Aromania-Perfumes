@@ -85,7 +85,7 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
   return (
     <section
       ref={sectionRef}
-      id="atelier"
+      id="hero"
       aria-label="AROMANIA Luxury Extrait Campaign Showcase"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
