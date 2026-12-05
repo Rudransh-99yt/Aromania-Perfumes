@@ -6,6 +6,7 @@ import { CollectionGrid } from "@/components/CollectionGrid";
 import { EditorialLookbook } from "@/components/EditorialLookbook";
 import { ShoppableReels } from "@/components/ShoppableReels";
 import { ReviewsMarquee } from "@/components/ReviewsMarquee";
+import { FaqSection } from "@/components/FaqSection";
 import { Footer } from "@/components/Footer";
 import { STORE_CONFIG } from "@/config/storeConfig";
 import { formatINR } from "@/lib/pricing";
@@ -47,6 +48,7 @@ export default function HomePage() {
         <EditorialLookbook slides={campaignSlides} />
         <ShoppableReels reels={reels} />
         <ReviewsMarquee />
+        <FaqSection />
       </main>
 
       <Footer />
