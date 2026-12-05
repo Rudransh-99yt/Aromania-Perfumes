@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateOrderTotals,
+  CartItem,
+  generateCashbackVoucherCode,
+  makeDuoItemKey,
+  makeSingleItemKey,
+} from "@/lib/pricing";
+
+describe("AROMANIA pricing & cashback engine", () => {
+  it("computes single 50ml bottle with standard shipping below ₹599", () => {
+    const items: CartItem[] = [
+      {
+        key: makeSingleItemKey("white-oud", "50ml"),
+        kind: "single",
+        id: "white-oud",
+        size: "50ml",
+        qty: 1,
+      },
+    ];
+
+    const totals = calculateOrderTotals({ items, paymentMethod: "card" });
+    expect(totals.subtotal).toBe(349);
+    expect(totals.shippingFee).toBe(79);
+    expect(totals.total).toBe(428);
+    expect(totals.amountToFreeShipping).toBe(250);
+    expect(totals.freeShippingUnlocked).toBe(false);
+  });
+
+  it("unlocks complimentary shipping at or above ₹599 (e.g. 2x 50ml = ₹698)", () => {
+    const items: CartItem[] = [
+      {
+        key: makeSingleItemKey("white-oud", "50ml"),
+        kind: "single",
+        id: "white-oud",
+        size: "50ml",
+        qty: 2,
+      },
+    ];
+
+    const totals = calculateOrderTotals({ items, paymentMethod: "card" });
+    expect(totals.subtotal).toBe(698);
+    expect(totals.shippingFee).toBe(0);
+    expect(totals.freeShippingUnlocked).toBe(true);
+    expect(totals.total).toBe(698);
+  });
+
+  it("applies AROMANIA10 10% subtotal discount and 5% prepaid UPI discount", () => {
+    const items: CartItem[] = [
+      {
+        key: makeSingleItemKey("vanilla-coffee", "50ml"),
+        kind: "single",
+        id: "vanilla-coffee",
+        size: "50ml",
+        qty: 2,
+      },
+    ];
+
+    // Subtotal 698 -> AROMANIA10 (70) -> afterPromo 628 -> UPI 5% (31) -> total 597
+    const totals = calculateOrderTotals({
+      items,
+      couponCode: "aromania10",
+      paymentMethod: "upi",
+    });
+    expect(totals.appliedCouponCode).toBe("AROMANIA10");
+    expect(totals.promoDiscount).toBe(70);
+    expect(totals.upiDiscount).toBe(31);
+    expect(totals.shippingFee).toBe(0);
+    expect(totals.total).toBe(597);
+  });
+
+  it("enforces ₹258 cashback voucher only when a 50ml bottle is in the bag (₹349 - ₹258 = ₹91 product price)", () => {
+    const duoOnly: CartItem[] = [
+      {
+        key: makeDuoItemKey(["white-oud", "black-aura"]),
+        kind: "duo",
+        id: "discovery-duo",
+        size: "duo",
+        qty: 1,
+        duoSelection: ["white-oud", "black-aura"],
+      },
+    ];
+
+    const rejected = calculateOrderTotals({
+      items: duoOnly,
+      couponCode: "CB258-84K2",
+      paymentMethod: "card",
+    });
+    expect(rejected.appliedCouponCode).toBeNull();
+    expect(rejected.promoDiscount).toBe(0);
+    expect(rejected.couponError).toContain("50ml");
+
+    const with50ml: CartItem[] = [
+      {
+        key: makeSingleItemKey("black-aura", "50ml"),
+        kind: "single",
+        id: "black-aura",
+        size: "50ml",
+        qty: 1,
+      },
+    ];
+
+    const redeemed = calculateOrderTotals({
+      items: with50ml,
+      couponCode: "CB258-84K2",
+      paymentMethod: "card",
+    });
+    expect(redeemed.appliedCouponCode).toBe("CB258-84K2");
+    expect(redeemed.promoDiscount).toBe(258);
+    expect(redeemed.subtotal - redeemed.promoDiscount).toBe(91);
+    expect(redeemed.total).toBe(91 + 79);
+  });
+
+  it("adds ₹59 COD handling fee and blocks already-used CB258 vouchers", () => {
+    const items: CartItem[] = [
+      {
+        key: makeSingleItemKey("floral-bloom", "50ml"),
+        kind: "single",
+        id: "floral-bloom",
+        size: "50ml",
+        qty: 1,
+      },
+    ];
+
+    const usedCheck = calculateOrderTotals({
+      items,
+      couponCode: "CB258-99AA",
+      paymentMethod: "cod",
+      usedVoucherCodes: ["CB258-99AA"],
+    });
+
+    expect(usedCheck.appliedCouponCode).toBeNull();
+    expect(usedCheck.couponError).toContain("already been redeemed");
+    expect(usedCheck.codFee).toBe(59);
+    expect(usedCheck.total).toBe(349 + 79 + 59);
+  });
+
+  it("generates properly formatted CB258-* cashback voucher codes", () => {
+    const code = generateCashbackVoucherCode();
+    expect(code).toMatch(/^CB258-[A-Z0-9]{4}$/);
+  });
+
+  it("prices Trio (3 vials = ₹369) and All 6 Vault Box (6 vials = ₹649, unlocks free shipping)", () => {
+    const trioItems: CartItem[] = [
+      {
+        key: makeDuoItemKey(["white-oud", "vanilla-coffee", "black-aura"], "trio"),
+        kind: "duo",
+        id: "discovery-trio",
+        size: "trio",
+        qty: 1,
+        duoSelection: ["white-oud", "vanilla-coffee", "black-aura"],
+      },
+    ];
+    const trioTotals = calculateOrderTotals({ items: trioItems, paymentMethod: "card" });
+    expect(trioTotals.subtotal).toBe(369);
+    expect(trioTotals.shippingFee).toBe(79);
+    expect(trioTotals.total).toBe(369 + 79);
+    expect(trioTotals.hasDuo).toBe(true);
+
+    const vault6Items: CartItem[] = [
+      {
+        key: makeDuoItemKey(
+          [
+            "white-oud",
+            "vanilla-coffee",
+            "black-aura",
+            "floral-bloom",
+            "fresh-breeze",
+            "silky-smooth",
+          ],
+          "vault6"
+        ),
+        kind: "duo",
+        id: "discovery-vault6",
+        size: "vault6",
+        qty: 1,
+        duoSelection: [
+          "white-oud",
+          "vanilla-coffee",
+          "black-aura",
+          "floral-bloom",
+          "fresh-breeze",
+          "silky-smooth",
+        ],
+      },
+    ];
+    const vault6Totals = calculateOrderTotals({ items: vault6Items, paymentMethod: "upi" });
+    // 649 >= 599 -> free shipping; 5% UPI off 649 = 32 -> 617
+    expect(vault6Totals.subtotal).toBe(649);
+    expect(vault6Totals.freeShippingUnlocked).toBe(true);
+    expect(vault6Totals.shippingFee).toBe(0);
+    expect(vault6Totals.upiDiscount).toBe(32);
+    expect(vault6Totals.total).toBe(617);
+    expect(vault6Totals.hasDuo).toBe(true);
+  });
+
+  it("caps CB258 voucher once per order regardless of 50ml quantity and rejects unstackable formats", () => {
+    const bulk50ml: CartItem[] = [
+      {
+        key: makeSingleItemKey("white-oud", "50ml"),
+        kind: "single",
+        id: "white-oud",
+        size: "50ml",
+        qty: 4,
+      },
+    ];
+    const redeemed = calculateOrderTotals({
+      items: bulk50ml,
+      couponCode: "CB258-XY12",
+      paymentMethod: "upi",
+    });
+    expect(redeemed.subtotal).toBe(349 * 4);
+    expect(redeemed.promoDiscount).toBe(258);
+    expect(redeemed.total).toBeGreaterThanOrEqual(0);
+
+    const stackedAttempt = calculateOrderTotals({
+      items: bulk50ml,
+      couponCode: "AROMANIA10+CB258-XY12",
+      paymentMethod: "card",
+    });
+    expect(stackedAttempt.appliedCouponCode).toBeNull();
+    expect(stackedAttempt.promoDiscount).toBe(0);
+  });
+});

@@ -1,0 +1,552 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  BottleSize,
+  FragranceId,
+  STORE_CONFIG,
+  TrayPackSize,
+} from "@/config/storeConfig";
+import {
+  calculateOrderTotals,
+  CartItem,
+  clampQty,
+  generateCashbackVoucherCode,
+  getTrayPackSpec,
+  GiftNotePayload,
+  makeDuoItemKey,
+  makeSingleItemKey,
+  OrderTotals,
+  PaymentMethod,
+  SavedVoucher,
+  validateCouponCode,
+} from "@/lib/pricing";
+
+export interface FlightInstance {
+  id: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  accentColor: string;
+  onArrive: () => void;
+}
+
+export interface ToastNotice {
+  id: string;
+  message: string;
+}
+
+interface AddToBagFlightInput {
+  item:
+    | { kind: "single"; id: FragranceId; size: BottleSize; qty?: number }
+    | {
+        kind: "duo";
+        traySize?: TrayPackSize;
+        duoSelection: FragranceId[];
+        qty?: number;
+      };
+  scentLabel: string;
+  sizeLabel: string;
+  accentColor?: string;
+  sourceEl?: HTMLElement | null;
+}
+
+interface StoreContextValue {
+  cart: CartItem[];
+  isHydrated: boolean;
+  vouchers: SavedVoucher[];
+  activeAvailableVoucher: SavedVoucher | null;
+  giftNote: GiftNotePayload;
+  setGiftNote: (next: GiftNotePayload) => void;
+  clearGiftNote: () => void;
+  appliedCouponCode: string | null;
+  totals: OrderTotals;
+  bagOpen: boolean;
+  setBagOpen: (open: boolean) => void;
+  checkoutOpen: boolean;
+  setCheckoutOpen: (open: boolean) => void;
+  bagButtonRef: React.RefObject<HTMLButtonElement | null>;
+  bagImpactTick: number;
+  flights: FlightInstance[];
+  removeFlight: (id: string) => void;
+  toast: ToastNotice | null;
+  dismissToast: () => void;
+  addToBagWithFlight: (input: AddToBagFlightInput) => void;
+  updateItemQty: (key: string, qty: number) => void;
+  switchItemSize: (key: string, nextSize: BottleSize) => void;
+  removeItem: (key: string) => void;
+  clearCart: () => void;
+  applyCoupon: (code: string) => { ok: boolean; error?: string };
+  removeCoupon: () => void;
+  issueCashbackVoucher: (orderId: string, preferredCode?: string) => SavedVoucher;
+  markVoucherUsed: (code: string) => void;
+  computeTotalsForMethod: (method: PaymentMethod) => OrderTotals;
+}
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+const EMPTY_CART: CartItem[] = [];
+const EMPTY_VOUCHERS: SavedVoucher[] = [];
+const EMPTY_GIFT_NOTE: GiftNotePayload = {
+  enabled: false,
+  recipientName: "",
+  message: "",
+};
+
+const storageListeners = new Set<() => void>();
+const snapshotCache: Record<string, { raw: string | null; parsed: unknown }> = {};
+
+function notifyStorageChange() {
+  storageListeners.forEach((listener) => listener());
+}
+
+function subscribeStorage(callback: () => void): () => void {
+  storageListeners.add(callback);
+  const onStorage = () => callback();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    storageListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function readLocalValue<T>(
+  key: string,
+  fallback: T,
+  validate: (val: unknown) => boolean
+): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (snapshotCache[key] && snapshotCache[key].raw === raw) {
+      return snapshotCache[key].parsed as T;
+    }
+    if (!raw) {
+      snapshotCache[key] = { raw: null, parsed: fallback };
+      return fallback;
+    }
+    const parsed = JSON.parse(raw);
+    const safe = validate(parsed) ? (parsed as T) : fallback;
+    snapshotCache[key] = { raw, parsed: safe };
+    return safe;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeLocalValue<T>(key: string, next: T): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = JSON.stringify(next);
+    window.localStorage.setItem(key, raw);
+    snapshotCache[key] = { raw, parsed: next };
+  } catch {
+    // Ignore storage quota or privacy-mode blocks
+  }
+  notifyStorageChange();
+}
+
+const emptySubscribe = () => () => {};
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const cart = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      readLocalValue<CartItem[]>(
+        STORE_CONFIG.storageKeys.cart,
+        EMPTY_CART,
+        Array.isArray
+      ),
+    () => EMPTY_CART
+  );
+
+  const vouchers = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      readLocalValue<SavedVoucher[]>(
+        STORE_CONFIG.storageKeys.vouchers,
+        EMPTY_VOUCHERS,
+        Array.isArray
+      ),
+    () => EMPTY_VOUCHERS
+  );
+
+  const giftNote = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      readLocalValue<GiftNotePayload>(
+        STORE_CONFIG.storageKeys.giftNote,
+        EMPTY_GIFT_NOTE,
+        (val) => Boolean(val && typeof val === "object")
+      ),
+    () => EMPTY_GIFT_NOTE
+  );
+
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(
+    null
+  );
+  const [bagOpen, setBagOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [bagImpactTick, setBagImpactTick] = useState(0);
+  const [flights, setFlights] = useState<FlightInstance[]>([]);
+  const [toast, setToast] = useState<ToastNotice | null>(null);
+
+  const bagButtonRef = useRef<HTMLButtonElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const flightSeqRef = useRef(0);
+  const toastSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const setGiftNote = useCallback((next: GiftNotePayload) => {
+    writeLocalValue(STORE_CONFIG.storageKeys.giftNote, next);
+  }, []);
+
+  const clearGiftNote = useCallback(() => {
+    writeLocalValue(STORE_CONFIG.storageKeys.giftNote, EMPTY_GIFT_NOTE);
+  }, []);
+
+  const usedVoucherCodes = useMemo(
+    () => vouchers.filter((v) => v.used).map((v) => v.code.toUpperCase()),
+    [vouchers]
+  );
+
+  const activeAvailableVoucher = useMemo(
+    () => vouchers.find((v) => !v.used) ?? null,
+    [vouchers]
+  );
+
+  const computeTotalsForMethod = useCallback(
+    (method: PaymentMethod) =>
+      calculateOrderTotals({
+        items: cart,
+        couponCode: appliedCouponCode,
+        paymentMethod: method,
+        usedVoucherCodes,
+      }),
+    [cart, appliedCouponCode, usedVoucherCodes]
+  );
+
+  const totals = useMemo(
+    () => computeTotalsForMethod("card"),
+    [computeTotalsForMethod]
+  );
+
+  const commitItemToCart = useCallback((input: AddToBagFlightInput["item"]) => {
+    const prev = readLocalValue<CartItem[]>(
+      STORE_CONFIG.storageKeys.cart,
+      EMPTY_CART,
+      Array.isArray
+    );
+    const addQty = clampQty(input.qty ?? 1);
+
+    let next: CartItem[];
+    if (input.kind === "duo") {
+      const inferredSize: TrayPackSize =
+        input.traySize ??
+        (input.duoSelection.length === 6
+          ? "vault6"
+          : input.duoSelection.length === 3
+            ? "trio"
+            : "duo");
+      const traySpec = getTrayPackSpec(inferredSize);
+      const key = makeDuoItemKey(input.duoSelection, traySpec.size);
+      const existing = prev.find((i) => i.key === key);
+      if (existing) {
+        next = prev.map((i) =>
+          i.key === key ? { ...i, qty: clampQty(i.qty + addQty) } : i
+        );
+      } else {
+        next = [
+          ...prev,
+          {
+            key,
+            kind: "duo",
+            id: traySpec.productId,
+            size: traySpec.size,
+            qty: addQty,
+            duoSelection: input.duoSelection,
+          },
+        ];
+      }
+    } else {
+      const key = makeSingleItemKey(input.id, input.size);
+      const existing = prev.find((i) => i.key === key);
+      if (existing) {
+        next = prev.map((i) =>
+          i.key === key ? { ...i, qty: clampQty(i.qty + addQty) } : i
+        );
+      } else {
+        next = [
+          ...prev,
+          {
+            key,
+            kind: "single",
+            id: input.id,
+            size: input.size,
+            qty: addQty,
+          },
+        ];
+      }
+    }
+
+    writeLocalValue(STORE_CONFIG.storageKeys.cart, next);
+  }, []);
+
+  const showToastMessage = useCallback((message: string) => {
+    toastSeqRef.current += 1;
+    const id = `toast-${toastSeqRef.current}`;
+    setToast({ id, message });
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 4500);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast(null);
+  }, []);
+
+  const removeFlight = useCallback((id: string) => {
+    setFlights((prev) => prev.filter((f) => f.id !== id));
+  }, []);
+
+  const addToBagWithFlight = useCallback(
+    (input: AddToBagFlightInput) => {
+      const startRect = input.sourceEl?.getBoundingClientRect();
+      const endRect = bagButtonRef.current?.getBoundingClientRect();
+
+      const startX = startRect
+        ? startRect.left + startRect.width / 2
+        : window.innerWidth / 2;
+      const startY = startRect
+        ? startRect.top + startRect.height / 2
+        : window.innerHeight * 0.72;
+      const endX = endRect
+        ? endRect.left + endRect.width / 2
+        : window.innerWidth - 44;
+      const endY = endRect ? endRect.top + endRect.height / 2 : 32;
+
+      flightSeqRef.current += 1;
+      const flightId = `flight-${flightSeqRef.current}`;
+
+      const onArrive = () => {
+        commitItemToCart(input.item);
+        setBagImpactTick((tick) => tick + 1);
+        showToastMessage(
+          `Added ${input.scentLabel} (${input.sizeLabel}) to Bag`
+        );
+      };
+
+      setFlights((prev) => [
+        ...prev,
+        {
+          id: flightId,
+          startX,
+          startY,
+          endX,
+          endY,
+          accentColor: input.accentColor ?? "#D4AF37",
+          onArrive,
+        },
+      ]);
+    },
+    [commitItemToCart, showToastMessage]
+  );
+
+  const updateItemQty = useCallback((key: string, qty: number) => {
+    const nextQty = clampQty(qty);
+    const prev = readLocalValue<CartItem[]>(
+      STORE_CONFIG.storageKeys.cart,
+      EMPTY_CART,
+      Array.isArray
+    );
+    const next = prev.map((item) =>
+      item.key === key ? { ...item, qty: nextQty } : item
+    );
+    writeLocalValue(STORE_CONFIG.storageKeys.cart, next);
+  }, []);
+
+  const switchItemSize = useCallback((key: string, nextSize: BottleSize) => {
+    const prev = readLocalValue<CartItem[]>(
+      STORE_CONFIG.storageKeys.cart,
+      EMPTY_CART,
+      Array.isArray
+    );
+    const target = prev.find((i) => i.key === key);
+    if (!target || target.kind !== "single" || target.size === nextSize) {
+      return;
+    }
+
+    const nextKey = makeSingleItemKey(target.id, nextSize);
+    const existingNext = prev.find((i) => i.key === nextKey);
+
+    const next = existingNext
+      ? prev
+          .filter((i) => i.key !== key)
+          .map((i) =>
+            i.key === nextKey
+              ? { ...i, qty: clampQty(i.qty + target.qty) }
+              : i
+          )
+      : prev.map((i) =>
+          i.key === key && i.kind === "single"
+            ? { ...i, key: nextKey, size: nextSize }
+            : i
+        );
+
+    writeLocalValue(STORE_CONFIG.storageKeys.cart, next);
+  }, []);
+
+  const removeItem = useCallback((key: string) => {
+    const prev = readLocalValue<CartItem[]>(
+      STORE_CONFIG.storageKeys.cart,
+      EMPTY_CART,
+      Array.isArray
+    );
+    writeLocalValue(
+      STORE_CONFIG.storageKeys.cart,
+      prev.filter((item) => item.key !== key)
+    );
+  }, []);
+
+  const clearCart = useCallback(() => {
+    writeLocalValue(STORE_CONFIG.storageKeys.cart, EMPTY_CART);
+    setAppliedCouponCode(null);
+  }, []);
+
+  const applyCoupon = useCallback(
+    (rawCode: string): { ok: boolean; error?: string } => {
+      const has50ml = cart.some(
+        (item) => item.kind === "single" && item.size === "50ml"
+      );
+      const check = validateCouponCode(rawCode, {
+        has50ml,
+        usedCodes: usedVoucherCodes,
+      });
+
+      if (!check.valid) {
+        return { ok: false, error: check.reason };
+      }
+
+      setAppliedCouponCode(check.normalizedCode);
+      return { ok: true };
+    },
+    [cart, usedVoucherCodes]
+  );
+
+  const removeCoupon = useCallback(() => {
+    setAppliedCouponCode(null);
+  }, []);
+
+  const issueCashbackVoucher = useCallback(
+    (orderId: string, preferredCode?: string): SavedVoucher => {
+      const code = (
+        preferredCode || generateCashbackVoucherCode()
+      ).toUpperCase();
+      const voucher: SavedVoucher = {
+        code,
+        amount: STORE_CONFIG.coupons.cashbackAmount,
+        createdAt: new Date().toISOString(),
+        used: false,
+        orderId,
+      };
+      const prev = readLocalValue<SavedVoucher[]>(
+        STORE_CONFIG.storageKeys.vouchers,
+        EMPTY_VOUCHERS,
+        Array.isArray
+      );
+      if (!prev.some((v) => v.code === code)) {
+        writeLocalValue(STORE_CONFIG.storageKeys.vouchers, [voucher, ...prev]);
+      }
+      return voucher;
+    },
+    []
+  );
+
+  const markVoucherUsed = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase();
+    const prev = readLocalValue<SavedVoucher[]>(
+      STORE_CONFIG.storageKeys.vouchers,
+      EMPTY_VOUCHERS,
+      Array.isArray
+    );
+    writeLocalValue(
+      STORE_CONFIG.storageKeys.vouchers,
+      prev.map((v) =>
+        v.code.toUpperCase() === normalized ? { ...v, used: true } : v
+      )
+    );
+  }, []);
+
+  const value: StoreContextValue = {
+    cart,
+    isHydrated,
+    vouchers,
+    activeAvailableVoucher,
+    giftNote,
+    setGiftNote,
+    clearGiftNote,
+    appliedCouponCode,
+    totals,
+    bagOpen,
+    setBagOpen,
+    checkoutOpen,
+    setCheckoutOpen,
+    bagButtonRef,
+    bagImpactTick,
+    flights,
+    removeFlight,
+    toast,
+    dismissToast,
+    addToBagWithFlight,
+    updateItemQty,
+    switchItemSize,
+    removeItem,
+    clearCart,
+    applyCoupon,
+    removeCoupon,
+    issueCashbackVoucher,
+    markVoucherUsed,
+    computeTotalsForMethod,
+  };
+
+  return (
+    <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+  );
+}
+
+export function useStore(): StoreContextValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) {
+    throw new Error("useStore must be used inside StoreProvider.");
+  }
+  return ctx;
+}

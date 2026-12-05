@@ -1,0 +1,304 @@
+import {
+  BottleSize,
+  FRAGRANCE_MAP,
+  FragranceId,
+  STORE_CONFIG,
+  TRAY_PACK_SPECS,
+  TrayPackSize,
+} from "@/config/storeConfig";
+
+export type PaymentMethod = "card" | "upi" | "cod";
+
+export interface SingleCartItem {
+  key: string;
+  kind: "single";
+  id: FragranceId;
+  size: BottleSize;
+  qty: number;
+}
+
+export interface DuoCartItem {
+  key: string;
+  kind: "duo";
+  id: "discovery-duo" | "discovery-trio" | "discovery-vault6";
+  size: TrayPackSize;
+  qty: number;
+  duoSelection: FragranceId[];
+}
+
+export type CartItem = SingleCartItem | DuoCartItem;
+
+export interface SavedVoucher {
+  code: string;
+  amount: number;
+  createdAt: string;
+  used: boolean;
+  orderId: string;
+}
+
+export interface GiftNotePayload {
+  enabled: boolean;
+  recipientName: string;
+  message: string;
+}
+
+export interface CouponValidationResult {
+  valid: boolean;
+  normalizedCode: string;
+  type: "promo" | "cashback" | null;
+  reason?: string;
+}
+
+export interface OrderTotals {
+  subtotal: number;
+  promoDiscount: number;
+  upiDiscount: number;
+  shippingFee: number;
+  codFee: number;
+  total: number;
+  totalPaise: number;
+  appliedCouponCode: string | null;
+  appliedCouponType: "promo" | "cashback" | null;
+  couponError: string | null;
+  has50ml: boolean;
+  hasDuo: boolean;
+  itemCount: number;
+  amountToFreeShipping: number;
+  freeShippingUnlocked: boolean;
+}
+
+const CASHBACK_CODE_PATTERN = /^CB258-[A-Z0-9]{4,8}$/;
+const VOUCHER_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function makeSingleItemKey(id: FragranceId, size: BottleSize): string {
+  return `single:${id}:${size}`;
+}
+
+export function makeDuoItemKey(
+  selection: FragranceId[],
+  size: TrayPackSize = "duo"
+): string {
+  return `${size}:${selection.join("+")}`;
+}
+
+export function getTrayPackSpec(size: string | undefined) {
+  if (size === "trio" || size === "vault6") {
+    return TRAY_PACK_SPECS[size];
+  }
+  return TRAY_PACK_SPECS.duo;
+}
+
+export function formatTraySelectionNames(
+  selection: FragranceId[],
+  withVolume = false
+): string {
+  if (selection.length === 6) {
+    const uniqueCount = new Set(selection).size;
+    if (uniqueCount === 6) {
+      return withVolume
+        ? "All 6 Signature Extraits (10ml x6)"
+        : "All 6 Signature Extraits";
+    }
+  }
+  return selection
+    .map((id) => {
+      const name = FRAGRANCE_MAP[id]?.name ?? id;
+      return withVolume ? `${name} (10ml)` : name;
+    })
+    .join(" + ");
+}
+
+export function clampQty(qty: number): number {
+  if (!Number.isFinite(qty)) return 1;
+  return Math.min(10, Math.max(1, Math.floor(qty)));
+}
+
+/** Strips HTML tags, angle brackets, and script-like control chars from user strings */
+export function sanitizePlainText(raw: string | null | undefined, maxLen = 200): string {
+  if (!raw) return "";
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function getUnitPrice(item: Pick<CartItem, "kind" | "size">): number {
+  if (item.kind === "duo") {
+    return getTrayPackSpec(item.size).price;
+  }
+  return STORE_CONFIG.pricing[item.size];
+}
+
+export function formatINR(amount: number): string {
+  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+}
+
+export function generateCashbackVoucherCode(): string {
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    const idx = Math.floor(Math.random() * VOUCHER_CHARSET.length);
+    suffix += VOUCHER_CHARSET[idx];
+  }
+  return `${STORE_CONFIG.coupons.cashbackPrefix}${suffix}`;
+}
+
+export function validateCouponCode(
+  rawCode: string | null | undefined,
+  options: { has50ml: boolean; usedCodes?: string[] }
+): CouponValidationResult {
+  const normalizedCode = (rawCode ?? "").trim().toUpperCase();
+  if (!normalizedCode) {
+    return {
+      valid: false,
+      normalizedCode: "",
+      type: null,
+      reason: "Enter a promo or cashback code.",
+    };
+  }
+
+  if (normalizedCode === STORE_CONFIG.coupons.demoPromoCode) {
+    return {
+      valid: true,
+      normalizedCode,
+      type: "promo",
+    };
+  }
+
+  if (CASHBACK_CODE_PATTERN.test(normalizedCode)) {
+    if (options.usedCodes?.includes(normalizedCode)) {
+      return {
+        valid: false,
+        normalizedCode,
+        type: null,
+        reason: "This ₹258 cashback voucher has already been redeemed.",
+      };
+    }
+    if (!options.has50ml) {
+      return {
+        valid: false,
+        normalizedCode,
+        type: null,
+        reason:
+          "Add a 50ml Extrait bottle (₹349) to redeem your ₹258 cashback voucher.",
+      };
+    }
+    return {
+      valid: true,
+      normalizedCode,
+      type: "cashback",
+    };
+  }
+
+  return {
+    valid: false,
+    normalizedCode,
+    type: null,
+    reason: "Invalid code. Use AROMANIA10 or a valid CB258 voucher.",
+  };
+}
+
+export function isValidFragranceId(id: string): id is FragranceId {
+  return Object.prototype.hasOwnProperty.call(FRAGRANCE_MAP, id);
+}
+
+export function calculateOrderTotals(params: {
+  items: CartItem[];
+  couponCode?: string | null;
+  paymentMethod?: PaymentMethod;
+  usedVoucherCodes?: string[];
+}): OrderTotals {
+  const {
+    items,
+    couponCode = null,
+    paymentMethod = "card",
+    usedVoucherCodes = [],
+  } = params;
+
+  let subtotal = 0;
+  let itemCount = 0;
+  let has50ml = false;
+  let hasDuo = false;
+
+  for (const item of items) {
+    const qty = clampQty(item.qty);
+    const unitPrice = getUnitPrice(item);
+    subtotal += unitPrice * qty;
+    itemCount += qty;
+
+    if (item.kind === "single" && item.size === "50ml") {
+      has50ml = true;
+    }
+    if (item.kind === "duo") {
+      hasDuo = true;
+    }
+  }
+
+  let appliedCouponCode: string | null = null;
+  let appliedCouponType: "promo" | "cashback" | null = null;
+  let couponError: string | null = null;
+  let promoDiscount = 0;
+
+  if (couponCode && couponCode.trim().length > 0 && subtotal > 0) {
+    const validation = validateCouponCode(couponCode, {
+      has50ml,
+      usedCodes: usedVoucherCodes,
+    });
+
+    if (validation.valid && validation.type === "promo") {
+      appliedCouponCode = validation.normalizedCode;
+      appliedCouponType = "promo";
+      promoDiscount = Math.round(
+        subtotal * STORE_CONFIG.coupons.demoPromoDiscountRate
+      );
+    } else if (validation.valid && validation.type === "cashback") {
+      appliedCouponCode = validation.normalizedCode;
+      appliedCouponType = "cashback";
+      promoDiscount = Math.min(STORE_CONFIG.coupons.cashbackAmount, subtotal);
+    } else {
+      couponError = validation.reason ?? "Invalid promo code.";
+    }
+  }
+
+  const afterPromo = Math.max(0, subtotal - promoDiscount);
+  const freeShippingUnlocked = subtotal >= STORE_CONFIG.shipping.freeAbove;
+  const shippingFee =
+    subtotal > 0 && !freeShippingUnlocked
+      ? STORE_CONFIG.shipping.standardFee
+      : 0;
+
+  const upiDiscount =
+    paymentMethod === "upi" && afterPromo > 0
+      ? Math.round(afterPromo * STORE_CONFIG.payment.upiDiscountRate)
+      : 0;
+
+  const codFee =
+    paymentMethod === "cod" && subtotal > 0 ? STORE_CONFIG.payment.codFee : 0;
+
+  const total = Math.max(0, afterPromo - upiDiscount + shippingFee + codFee);
+  const totalPaise = Math.round(total * 100);
+  const amountToFreeShipping = Math.max(
+    0,
+    STORE_CONFIG.shipping.freeAbove - subtotal
+  );
+
+  return {
+    subtotal,
+    promoDiscount,
+    upiDiscount,
+    shippingFee,
+    codFee,
+    total,
+    totalPaise,
+    appliedCouponCode,
+    appliedCouponType,
+    couponError,
+    has50ml,
+    hasDuo,
+    itemCount,
+    amountToFreeShipping,
+    freeShippingUnlocked,
+  };
+}

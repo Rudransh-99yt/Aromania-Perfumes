@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+:root {
+  --bg-obsidian: #070708;
+  --surface-elevated: #0e0d0c;
+  --surface-card: #141210;
+  --border-hairline: rgba(212, 175, 55, 0.18);
+  --border-hairline-hover: rgba(212, 175, 55, 0.45);
+  --text-ivory: #f7f3eb;
+  --text-muted: #9e968a;
+  --gold-primary: #d4af37;
+  --gold-highlight: #f3e2b3;
+  --gold-deep: #9a7422;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-obsidian);
+  color: var(--text-ivory);
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-ivory);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D card perspective utilities */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Luxury surface helpers */
+.obsidian-panel {
+  background: rgba(14, 13, 12, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(212, 175, 55, 0.18);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #f3e2b3 0%, #d4af37 55%, #9a7422 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-button {
+  background: linear-gradient(135deg, #f3e2b3 0%, #d4af37 48%, #9a7422 100%);
+  color: #070708;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.gold-button:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 30px -10px rgba(212, 175, 55, 0.5);
+}
+
+.gold-button:active {
+  transform: scale(0.98);
+}
+
+/* Infinite pause-on-hover GPU marquee */
+@keyframes aromania-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-aromania-marquee {
+  animation: aromania-marquee 48s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .animate-aromania-marquee {
+  animation-play-state: paused;
+}
+
+/* Subtle 7s Ken Burns zoom for Campaign Banners */
+@keyframes aromania-kenburns {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  100% {
+    transform: scale3d(1.08, 1.08, 1);
+  }
+}
+
+.animate-kenburns {
+  animation: aromania-kenburns 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Hide scrollbars cleanly on horizontal trust strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom golden range scrubber */
+input[type="range"].gold-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].gold-scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f3e2b3 0%, #d4af37 55%, #6e5218 100%);
+}
+
+input[type="range"].gold-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -6px;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  border: 2px solid #070708;
+  background: #f3e2b3;
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.75);
+}
+
+/* Subtle obsidian scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070708;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.45);
+}
