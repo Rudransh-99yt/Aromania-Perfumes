@@ -41,7 +41,7 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
     }
 
     const heroSlides = resolveHeroCarouselSlides();
-    expect(heroSlides).toHaveLength(4);
+    expect(heroSlides).toHaveLength(6);
     for (const heroSlide of heroSlides) {
       const primaryFull = path.join(
         publicDir,
@@ -51,16 +51,14 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
         fs.existsSync(primaryFull),
         `Missing hero slide asset: ${heroSlide.primaryImageSrc}`
       ).toBe(true);
-      if (heroSlide.bottleImageSrc) {
-        const bottleFull = path.join(
-          publicDir,
-          heroSlide.bottleImageSrc.replace(/^\//, "")
-        );
-        expect(
-          fs.existsSync(bottleFull),
-          `Missing hero bottle asset: ${heroSlide.bottleImageSrc}`
-        ).toBe(true);
-      }
+      const bottleFull = path.join(
+        publicDir,
+        heroSlide.bottleImageSrc.replace(/^\//, "")
+      );
+      expect(
+        fs.existsSync(bottleFull),
+        `Missing hero bottle asset: ${heroSlide.bottleImageSrc}`
+      ).toBe(true);
     }
 
     const reels = resolveShoppableReels(campaigns);

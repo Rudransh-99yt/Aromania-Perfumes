@@ -469,7 +469,7 @@ export function BagDrawer() {
 
             {/* Footer Summary & CTAs */}
             {cart.length > 0 && (
-              <div className="space-y-3 border-t border-[rgba(212,175,55,0.18)] bg-[#070708]/95 px-5 py-4">
+              <div className="space-y-3 border-t border-[rgba(212,175,55,0.18)] bg-[#070708]/95 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between text-[#9E968A]">
                     <span>Subtotal</span>

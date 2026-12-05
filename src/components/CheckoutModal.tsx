@@ -559,7 +559,7 @@ export function CheckoutModal() {
             </div>
 
             {/* Body */}
-            <div className="relative z-10 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+            <div className="relative z-10 flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-6">
               {/* Compact Order Summary Strip on Shipping & Payment Steps */}
               {step !== "confirmed" && cart.length > 0 && (
                 <div className="mb-5 rounded-2xl border border-[rgba(212,175,55,0.2)] bg-[#070708]/80 p-3.5 sm:p-4">

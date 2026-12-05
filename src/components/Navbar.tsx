@@ -183,11 +183,11 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
           </Link>
         )}
 
-        {/* Active Section Indicator Pill (shown on wider phones/tablets >=480px where horizontal logo has room) */}
+        {/* Active Section Indicator Pill (shown on wider phones/tablets 480px–1023px where horizontal logo has room) */}
         {!backHref && (
           <a
             href={`#${activeMeta.id}`}
-            className="hidden min-[480px]:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 md:hidden"
+            className="hidden min-[480px]:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/90 px-2.5 py-1 lg:hidden"
           >
             <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#D4AF37]" />
             <span className="whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.12em] text-[#F3E2B3]">
@@ -200,7 +200,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
         {!backHref && (
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-0.5 rounded-full border border-[rgba(212,175,55,0.14)] bg-[#0E0D0C]/75 p-1 md:flex"
+            className="hidden items-center gap-0.5 rounded-full border border-[rgba(212,175,55,0.14)] bg-[#0E0D0C]/75 p-1 lg:flex"
           >
             {TRACKED_SECTIONS.map((item) => {
               const isActive = activeSection === item.id;
