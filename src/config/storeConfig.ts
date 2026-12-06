@@ -8,7 +8,6 @@ export type FragranceId =
 
 export type BottleSize = "50ml" | "10ml";
 export type TrayPackSize = "duo" | "trio" | "vault6";
-export type CartItemSize = BottleSize | TrayPackSize;
 
 export type QuizOccasion =
   | "everyday"
@@ -22,7 +21,7 @@ export type QuizVibe =
   | "woody-bold"
   | "soft-floral";
 
-export type GalleryImageKind =
+type GalleryImageKind =
   | "hero"
   | "box"
   | "notes"
@@ -30,7 +29,7 @@ export type GalleryImageKind =
   | "benefits"
   | "lifestyle";
 
-export interface ProductGalleryImage {
+interface ProductGalleryImage {
   src: string;
   label: string;
   kind: GalleryImageKind;
@@ -46,7 +45,7 @@ export interface SpritzMistPalette {
   shockwaveHex: string;
 }
 
-export interface HeroWordmarkConfig {
+interface HeroWordmarkConfig {
   wordLeft: string;
   wordRight: string;
   leftSize: string;
@@ -68,7 +67,6 @@ export interface FragranceSKU {
   badge: string;
   shortVibe: string;
   family: string;
-  boxAccords: string;
   longevity: string;
   concentration: string;
   fitSummary: string;
@@ -81,33 +79,19 @@ export interface FragranceSKU {
   liquidTopColor: string;
   liquidBottomColor: string;
   spotlightGlow: string;
-  labelAccent: string;
   /** Exact pastel wrap label hex matching real 10ml testers */
   testerLabelColor: string;
-  occasions: QuizOccasion[];
   vibes: QuizVibe[];
   /** Verified real imagery in /public/images/<slug>/ */
   heroImage: string;
   notesImage: string;
-  boxImage: string;
   lifestyleImage: string;
   gallery: ProductGalleryImage[];
   heroWordmark: HeroWordmarkConfig;
   mistColors: SpritzMistPalette;
 }
 
-export interface EditorialCampaignSlide {
-  id: string;
-  eyebrow: string;
-  headline: string;
-  subtitle: string;
-  fragranceId: FragranceId;
-  preferredBannerPath: string;
-  fallbackBannerPath: string;
-  ctaLabel: string;
-}
-
-export interface ShoppableReelItem {
+interface ShoppableReelItem {
   id: string;
   title: string;
   handle: string;
@@ -140,7 +124,6 @@ export const STORE_CONFIG = {
     positioning: "Luxury-inspired Extrait de Parfum",
     concentration: "25% Oil Concentration",
     longevityHighlight: "Up to 12-hour skin longevity",
-    climateNote: "Built for Indian weather",
     // Replace with live client WhatsApp Business number via NEXT_PUBLIC_WHATSAPP_NUMBER
     whatsappNumber:
       process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210",
@@ -212,8 +195,8 @@ export const TRAY_PACK_SPECS: Record<
     label: "Duo (2)",
     shortLabel: "2-Vial Duo",
     slotCount: 2,
-    price: 258,
-    mrp: 398,
+    price: STORE_CONFIG.pricing.duo,
+    mrp: STORE_CONFIG.pricing.duoMrp,
     discountLabel: "35% OFF",
     savingsLabel: "100% Cashback • ₹258 Voucher",
     productId: "discovery-duo",
@@ -224,8 +207,8 @@ export const TRAY_PACK_SPECS: Record<
     label: "Trio (3)",
     shortLabel: "3-Vial Trio",
     slotCount: 3,
-    price: 369,
-    mrp: 597,
+    price: STORE_CONFIG.pricing.trio,
+    mrp: STORE_CONFIG.pricing.trioMrp,
     discountLabel: "38% OFF",
     savingsLabel: "Save ₹18 + ₹258 Bottle Credit",
     productId: "discovery-trio",
@@ -236,8 +219,8 @@ export const TRAY_PACK_SPECS: Record<
     label: "All 6 Vault",
     shortLabel: "6-Vial Vault Box",
     slotCount: 6,
-    price: 649,
-    mrp: 1194,
+    price: STORE_CONFIG.pricing.vault6,
+    mrp: STORE_CONFIG.pricing.vault6Mrp,
     discountLabel: "46% OFF",
     savingsLabel: "Save ₹125 + ₹258 Bottle Credit",
     productId: "discovery-vault6",
@@ -252,7 +235,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Bestseller",
     shortVibe: "Citrus • Amber • Oud",
     family: "Citrus • Tobacco • Floral",
-    boxAccords: "CITRUS | TOBACCO | FLORAL",
     longevity: "12h Longevity",
     concentration: "25% Extrait",
     fitSummary: "Unisex • All-day signature from boardroom to evening dinners",
@@ -266,13 +248,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#EAD6A6",
     liquidBottomColor: "#AE883E",
     spotlightGlow: "rgba(212, 175, 55, 0.26)",
-    labelAccent: "#D4AF37",
     testerLabelColor: "#D8DFB8",
-    occasions: ["everyday", "gifting", "office-summer"],
     vibes: ["woody-bold", "crisp-citrus"],
     heroImage: "/images/white-oud/Pasted 05-12-2026 at 10.46.24.png",
     notesImage: "/images/white-oud/Pasted 05-12-2026 at 10.45.51.png",
-    boxImage: "/images/white-oud/Pasted 05-12-2026 at 10.45.42.png",
     lifestyleImage: "/images/white-oud/Pasted 05-12-2026 at 10.46.37.png",
     gallery: [
       {
@@ -333,7 +312,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Bestseller",
     shortVibe: "Warm • Coffee • Spice",
     family: "Warm Spicy • Vanilla • Coffee",
-    boxAccords: "WARM SPICY | VANILLA | COFFEE",
     longevity: "12h Longevity",
     concentration: "25% Extrait",
     fitSummary: "Unisex • Evening outings, date nights & cooler evenings",
@@ -347,13 +325,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#A86634",
     liquidBottomColor: "#48210B",
     spotlightGlow: "rgba(184, 114, 58, 0.28)",
-    labelAccent: "#C89552",
     testerLabelColor: "#E8D4A2",
-    occasions: ["evening-date", "gifting", "everyday"],
     vibes: ["warm-sweet"],
     heroImage: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.45.07.png",
     notesImage: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.44.38.png",
-    boxImage: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.44.24.png",
     lifestyleImage: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.45.18.png",
     gallery: [
       {
@@ -414,7 +389,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Evening / Date Night",
     shortVibe: "Woody • Spicy • Oud",
     family: "Woody • Spicy • Oud",
-    boxAccords: "WOODY | SPICY | OUD",
     longevity: "12h Longevity",
     concentration: "25% Extrait",
     fitSummary: "Bold Unisex • After-dark receptions, dinners & statement wear",
@@ -434,13 +408,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#754C29",
     liquidBottomColor: "#241409",
     spotlightGlow: "rgba(205, 214, 226, 0.22)",
-    labelAccent: "#C8D0DC",
     testerLabelColor: "#D5DDE5",
-    occasions: ["evening-date", "gifting"],
     vibes: ["woody-bold"],
     heroImage: "/images/black-aura/Pasted 05-12-2026 at 10.52.12.png",
     notesImage: "/images/black-aura/Pasted 05-12-2026 at 10.51.41.png",
-    boxImage: "/images/black-aura/Pasted 05-12-2026 at 10.51.32.png",
     lifestyleImage: "/images/black-aura/Pasted 05-12-2026 at 10.52.23.png",
     gallery: [
       {
@@ -484,9 +455,9 @@ export const FRAGRANCES: FragranceSKU[] = [
       leftWeight: 500,
       rightWeight: 500,
       rightItalic: false,
-      gradient: "linear-gradient(135deg, #EFEBE3 0%, #D6CFC4 48%, #B8964C 100%)",
-      accentHex: "#D6CFC4",
-      glowShadow: "drop-shadow(0 0 26px rgba(184, 150, 76, 0.24))",
+      gradient: "linear-gradient(135deg, #F5F7FA 0%, #D5DCE6 52%, #8F99A8 100%)",
+      accentHex: "#DCE3EE",
+      glowShadow: "drop-shadow(0 0 26px rgba(210, 220, 236, 0.24))",
       opacity: 0.54,
     },
     mistColors: {
@@ -505,7 +476,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Romantic / Daily",
     shortVibe: "Floral • Rose • Musk",
     family: "Floral • Fresh • Rose",
-    boxAccords: "FLORAL | FRESH | ROSE",
     longevity: "11h Longevity",
     concentration: "25% Extrait",
     fitSummary: "Feminine & Airy • Daytime elegance, brunches & romantic gifting",
@@ -519,13 +489,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#E4B89B",
     liquidBottomColor: "#9E6448",
     spotlightGlow: "rgba(218, 166, 134, 0.24)",
-    labelAccent: "#DDA886",
     testerLabelColor: "#DFB5D8",
-    occasions: ["everyday", "evening-date", "gifting"],
     vibes: ["soft-floral"],
     heroImage: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.46.png",
     notesImage: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.16.png",
-    boxImage: "/images/floral-bloom/Pasted 05-12-2026 at 10.52.51.png",
     lifestyleImage: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.58.png",
     gallery: [
       {
@@ -586,7 +553,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Office / Summer",
     shortVibe: "Citrus • Mint • Cedar",
     family: "Citrus • Amber • Woody",
-    boxAccords: "CITRUS | AMBER | WOODY",
     longevity: "11h Longevity",
     concentration: "25% Extrait",
     fitSummary: "Unisex • High-heat Indian summers, office & daytime travel",
@@ -608,13 +574,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#C5D0C3",
     liquidBottomColor: "#6B7F71",
     spotlightGlow: "rgba(182, 200, 178, 0.22)",
-    labelAccent: "#C2CFC0",
     testerLabelColor: "#9EC7E8",
-    occasions: ["office-summer", "everyday"],
     vibes: ["crisp-citrus"],
     heroImage: "/images/fresh-breeze/Pasted 05-12-2026 at 10.43.18.png",
     notesImage: "/images/fresh-breeze/Pasted 05-12-2026 at 10.42.32.png",
-    boxImage: "/images/fresh-breeze/Pasted 05-12-2026 at 10.42.01.png",
     lifestyleImage: "/images/fresh-breeze/Pasted 05-12-2026 at 10.43.31.png",
     gallery: [
       {
@@ -675,7 +638,6 @@ export const FRAGRANCES: FragranceSKU[] = [
     badge: "Unisex Signature",
     shortVibe: "Woody • Amber • Spicy",
     family: "Woody • Amber • Warm Spicy",
-    boxAccords: "WOODY | AMBER | WARM SPICY",
     longevity: "12h Longevity",
     concentration: "25% Extrait",
     fitSummary: "True Unisex • Tailored daily elegance & intimate skin trail",
@@ -689,13 +651,10 @@ export const FRAGRANCES: FragranceSKU[] = [
     liquidTopColor: "#E6D2B1",
     liquidBottomColor: "#A68A62",
     spotlightGlow: "rgba(226, 203, 160, 0.24)",
-    labelAccent: "#DEC699",
     testerLabelColor: "#E8C4B4",
-    occasions: ["everyday", "office-summer", "gifting"],
     vibes: ["soft-floral", "warm-sweet"],
     heroImage: "/images/silky-smooth/Pasted 05-12-2026 at 10.51.02.png",
     notesImage: "/images/silky-smooth/Pasted 05-12-2026 at 10.50.29.png",
-    boxImage: "/images/silky-smooth/Pasted 05-12-2026 at 10.50.02.png",
     lifestyleImage: "/images/silky-smooth/Pasted 05-12-2026 at 10.51.13.png",
     gallery: [
       {
@@ -760,42 +719,6 @@ export const FRAGRANCE_MAP: Record<FragranceId, FragranceSKU> = FRAGRANCES.reduc
   {} as Record<FragranceId, FragranceSKU>
 );
 
-export const EDITORIAL_CAMPAIGNS: EditorialCampaignSlide[] = [
-  {
-    id: "campaign-vanilla-coffee",
-    eyebrow: "EVENING & DATE WEAR",
-    headline: "Warmth That Lingers Till Midnight",
-    subtitle:
-      "Roasted coffee, cinnamon, and velvety vanilla crafted at 25% Extrait concentration for unforgettable evenings.",
-    fragranceId: "vanilla-coffee",
-    preferredBannerPath: "/images/campaigns/hero-4-vanilla-coffee.png",
-    fallbackBannerPath: "/images/vanilla-coffee/Pasted 05-12-2026 at 10.45.18.png",
-    ctaLabel: "Explore Vanilla Coffee",
-  },
-  {
-    id: "campaign-floral-bloom",
-    eyebrow: "EFFORTLESS ALLURE",
-    headline: "Soft Petals. Unforgettable Presence.",
-    subtitle:
-      "Dewy peony, mandarin orange, and Damask rose anchored by warm sandalwood for graceful all-day sillage.",
-    fragranceId: "floral-bloom",
-    preferredBannerPath: "/images/campaigns/hero-2-floral-bloom.png",
-    fallbackBannerPath: "/images/floral-bloom/Pasted 05-12-2026 at 10.53.58.png",
-    ctaLabel: "Explore Floral Bloom",
-  },
-  {
-    id: "campaign-white-oud",
-    eyebrow: "THE ROYAL SIGNATURE",
-    headline: "25% Extrait. Crafted For Quiet Power.",
-    subtitle:
-      "Bright artemisia citrus melting into freesia, sweet tobacco, and amber, built to hold through Indian warmth.",
-    fragranceId: "white-oud",
-    preferredBannerPath: "/images/campaigns/hero-6-white-oud.png",
-    fallbackBannerPath: "/images/white-oud/Pasted 05-12-2026 at 10.46.37.png",
-    ctaLabel: "Explore White Oud",
-  },
-];
-
 export const SHOPPABLE_REELS: ShoppableReelItem[] = [
   {
     id: "reel-white-oud",
@@ -845,7 +768,7 @@ export const SHOPPABLE_REELS: ShoppableReelItem[] = [
     id: "reel-silky-smooth",
     title: "The Cashmeran Skin Trail",
     handle: "@aromania_perfumes_",
-    caption: "Saffron and ambergris melting effortlessly into evening silk.",
+    caption: "Saffron and ambergris melting smoothly into evening silk.",
     duration: "0:21",
     fragranceId: "silky-smooth",
     size: "50ml",
@@ -1025,7 +948,7 @@ export const SCENT_REVIEWS: Record<FragranceId, CustomerReview[]> = {
       city: "New Delhi",
       scent: "Floral Bloom",
       rating: 5,
-      title: "Effortless elegance & gorgeous gifting",
+      title: "Graceful poise & ready-to-gift finish",
       quote:
         "Ordered with the complimentary gold-foil card for my sister. She wears Floral Bloom daily to university and still smells fresh by evening.",
       verifiedSource: "Verified Buyer",
@@ -1185,7 +1108,7 @@ export const QUIZ_OCCASIONS: {
   {
     id: "everyday",
     label: "Everyday Signature",
-    subtitle: "Effortless all-day poise",
+    subtitle: "Balanced all-day poise",
   },
   {
     id: "office-summer",
@@ -1296,7 +1219,7 @@ export function recommendFragrances(
         primary: "vanilla-coffee",
         backup: "silky-smooth",
         rationale:
-          "Roasted arabica, praline, and vanilla warmth crafted for close evenings.",
+          "Roasted arabica, praline, and vanilla warmth blended for close evenings.",
       },
       "crisp-citrus": {
         primary: "white-oud",
@@ -1322,7 +1245,7 @@ export function recommendFragrances(
         primary: "vanilla-coffee",
         backup: "silky-smooth",
         rationale:
-          "Our beloved toasted coffee-vanilla bestseller beside an effortless unisex classic.",
+          "Our beloved toasted coffee-vanilla bestseller beside a versatile unisex classic.",
       },
       "crisp-citrus": {
         primary: "fresh-breeze",
@@ -1334,7 +1257,7 @@ export function recommendFragrances(
         primary: "white-oud",
         backup: "black-aura",
         rationale:
-          "Timeless golden amber versatility paired with rare smoked agarwood.",
+          "Classic golden amber versatility paired with rare smoked agarwood.",
       },
       "soft-floral": {
         primary: "floral-bloom",

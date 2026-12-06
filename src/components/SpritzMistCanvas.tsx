@@ -128,7 +128,8 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
           return;
         }
 
-        const dt = Math.min((now - lastTsRef.current) / 1000, 0.05);
+        // Clamp dt >= 0 because rAF `now` can slightly precede performance.now() on frame 1
+        const dt = Math.max(0, Math.min((now - lastTsRef.current) / 1000, 0.05));
         lastTsRef.current = now;
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -154,8 +155,11 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
           const [sr, sg, sb] = hexToRgb(flash.shockwaveHex);
 
           if (flash.age < flash.duration) {
-            const fp = flash.age / flash.duration;
-            const flashAlpha = (1 - Math.pow(fp, 1.35)) * 0.96;
+            const fp = Math.max(0, Math.min(1, flash.age / flash.duration));
+            const flashAlpha = Math.max(
+              0,
+              Math.min(1, (1 - Math.pow(fp, 1.35)) * 0.96)
+            );
             const flashR = 12 + fp * 38;
             const grad = ctx.createRadialGradient(
               flash.x,
@@ -165,10 +169,10 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
               flash.y,
               flashR
             );
-            grad.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha.toFixed(4)})`);
             grad.addColorStop(
               0.38,
-              `rgba(${pr}, ${pg}, ${pb}, ${flashAlpha * 0.85})`
+              `rgba(${pr}, ${pg}, ${pb}, ${(flashAlpha * 0.85).toFixed(4)})`
             );
             grad.addColorStop(1, `rgba(${pr}, ${pg}, ${pb}, 0)`);
 
@@ -181,22 +185,22 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
             ctx.restore();
           }
 
-          const rp = flash.age / flash.ringDuration;
+          const rp = Math.max(0, Math.min(1, flash.age / flash.ringDuration));
           const eased = 1 - Math.pow(1 - rp, 3);
           const radius = 8 + eased * 88;
-          const ringAlpha = (1 - eased) * 0.8;
+          const ringAlpha = Math.max(0, Math.min(1, (1 - eased) * 0.8));
 
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
           ctx.beginPath();
           ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${sr}, ${sg}, ${sb}, ${ringAlpha})`;
+          ctx.strokeStyle = `rgba(${sr}, ${sg}, ${sb}, ${ringAlpha.toFixed(4)})`;
           ctx.lineWidth = Math.max(0.75, 2.3 * (1 - rp));
           ctx.stroke();
 
           ctx.beginPath();
           ctx.arc(flash.x, flash.y, radius * 0.66, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha * 0.5})`;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(ringAlpha * 0.5).toFixed(4)})`;
           ctx.lineWidth = 0.85;
           ctx.stroke();
           ctx.restore();
@@ -237,7 +241,7 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
           pt.x += pt.vx * dt;
           pt.y += pt.vy * dt;
 
-          const progress = pt.age / pt.life;
+          const progress = Math.max(0, Math.min(1, pt.age / pt.life));
           const radius =
             pt.startRadius +
             (pt.endRadius - pt.startRadius) *
@@ -248,7 +252,7 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
               ? Math.min(progress / 0.04, 1)
               : Math.min(progress / 0.09, 1);
           const fadeOut = Math.pow(
-            1 - progress,
+            Math.max(0, 1 - progress),
             pt.kind === "jet" ? 1.35 : 1.5
           );
           const twinkle =
@@ -256,8 +260,8 @@ export const SpritzMistCanvas = forwardRef<SpritzMistCanvasHandle>(
               ? 0.65 + 0.35 * Math.sin(pt.age * 11 + pt.seed)
               : 1;
 
-          const alpha = pt.alphaMax * fadeIn * fadeOut * twinkle;
-          if (alpha <= 0.005) continue;
+          const alpha = Math.max(0, Math.min(1, pt.alphaMax * fadeIn * fadeOut * twinkle));
+          if (!Number.isFinite(alpha) || alpha <= 0.005) continue;
 
           const [spriteKind, hex] = pt.spriteKey.split(":") as [
             "jet" | "veil" | "smoke" | "dust",

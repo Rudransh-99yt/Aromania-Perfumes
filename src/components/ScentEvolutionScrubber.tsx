@@ -54,7 +54,7 @@ export function ScentEvolutionScrubber({
       tier: "base" as const,
       heading: "12-Hour Intimate Dry-Down",
       description:
-        "Resinous amber, aged woods, and skin musk linger effortlessly well past sunset.",
+        "Resinous amber, aged woods, and skin musk linger cleanly well past sunset.",
     };
   }, [hour]);
 

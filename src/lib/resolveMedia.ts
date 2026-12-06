@@ -2,22 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   BottleSize,
-  EDITORIAL_CAMPAIGNS,
   FRAGRANCE_MAP,
   FragranceId,
   SHOPPABLE_REELS,
 } from "@/config/storeConfig";
-
-export interface ResolvedCampaignSlide {
-  id: string;
-  eyebrow: string;
-  scentName: string;
-  headline: string;
-  subtitle: string;
-  fragranceId: FragranceId;
-  imageSrc: string;
-  ctaLabel: string;
-}
 
 export interface HeroCarouselSlide {
   id:
@@ -166,26 +154,9 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
   ];
 }
 
-export function resolveCampaignSlides(): ResolvedCampaignSlide[] {
-  return EDITORIAL_CAMPAIGNS.map((slide) => ({
-    id: slide.id,
-    eyebrow: slide.eyebrow,
-    scentName: FRAGRANCE_MAP[slide.fragranceId]?.name ?? slide.headline,
-    headline: slide.headline,
-    subtitle: slide.subtitle,
-    fragranceId: slide.fragranceId,
-    imageSrc: publicAssetExists(slide.preferredBannerPath)
-      ? slide.preferredBannerPath
-      : slide.fallbackBannerPath,
-    ctaLabel: slide.ctaLabel,
-  }));
-}
-
-export function resolveShoppableReels(
-  campaigns: ResolvedCampaignSlide[]
-): ResolvedShoppableReel[] {
-  return SHOPPABLE_REELS.map((reel, idx) => {
-    const campaignFallback = campaigns[idx % campaigns.length]?.imageSrc;
+export function resolveShoppableReels(): ResolvedShoppableReel[] {
+  return SHOPPABLE_REELS.map((reel) => {
+    const fallbackPoster = FRAGRANCE_MAP[reel.fragranceId]?.lifestyleImage;
     return {
       id: reel.id,
       title: reel.title,
@@ -196,7 +167,7 @@ export function resolveShoppableReels(
       size: reel.size,
       posterImage: publicAssetExists(reel.posterImage)
         ? reel.posterImage
-        : campaignFallback || reel.posterImage,
+        : fallbackPoster || reel.posterImage,
       videoSrc: publicAssetExists(reel.preferredVideoPath)
         ? reel.preferredVideoPath
         : null,

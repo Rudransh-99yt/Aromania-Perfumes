@@ -30,7 +30,7 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
       },
       {
         heading: "Local Browser Preferences",
-        body: "Your shopping bag and 2-Tester ₹258 cashback vouchers are persisted locally in your browser so your selections stay intact across visits. You may clear them anytime from your browser settings.",
+        body: "Your shopping bag and Discovery Tray ₹258 bottle credit vouchers are persisted locally in your browser so your selections stay intact across visits. You may clear them anytime from your browser settings.",
       },
       {
         heading: "Data Requests",
@@ -44,12 +44,12 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
     subtitle: "Terms governing purchases, pricing, and promotional vouchers.",
     sections: [
       {
-        heading: "Authenticity & Craftsmanship",
+        heading: "Authenticity & Composition",
         body: `${STORE_CONFIG.brand.name} creates luxury-inspired Extrait de Parfum blends formulated at 25% pure oil concentration for Indian weather. All product names and olfactory pyramids describe original AROMANIA compositions.`,
       },
       {
         heading: "Pricing & Promotional Rules",
-        body: `All listed prices are in Indian Rupees (INR) inclusive of applicable taxes. The 5% Prepaid UPI Privilege applies automatically on UPI checkouts. Single-use CB258 cashback vouchers generated via the 2-Tester Discovery Duo (₹258) are redeemable once per eligible 50ml Extrait bottle (₹349).`,
+        body: `All listed prices are in Indian Rupees (INR) inclusive of applicable taxes. The 5% Prepaid UPI Privilege applies automatically on UPI checkouts. Single-use CB258 bottle credit vouchers issued with Discovery Duo (₹258), Trio (₹369), and All 6 Vault (₹649) boxes are redeemable once per order toward an eligible 50ml Extrait bottle (₹349).`,
       },
       {
         heading: "Order Verification",
@@ -114,11 +114,11 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
     sections: [
       {
         heading: "Concierge Email",
-        body: `${STORE_CONFIG.brand.supportEmail} — Typical response within 4 business hours.`,
+        body: `${STORE_CONFIG.brand.supportEmail} (typical response within 4 business hours).`,
       },
       {
         heading: "WhatsApp Fragrance Desk",
-        body: `Message +${STORE_CONFIG.brand.whatsappNumber} (${STORE_CONFIG.brand.supportHours}) for scent pairing recommendations, live order status, or bulk gifting inquiries. (Client WhatsApp placeholder configured in storeConfig.ts)`,
+        body: `Message +${STORE_CONFIG.brand.whatsappNumber} (${STORE_CONFIG.brand.supportHours}) for scent pairing recommendations, live order status, or bulk gifting inquiries.`,
       },
       {
         heading: "Instagram",

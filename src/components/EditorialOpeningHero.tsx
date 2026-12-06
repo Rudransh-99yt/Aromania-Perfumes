@@ -53,11 +53,11 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
 
   useEffect(() => {
     if (!canAutoPlay) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, SLIDE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [canAutoPlay, slides.length]);
+    return () => window.clearTimeout(timer);
+  }, [canAutoPlay, activeIndex, slides.length]);
 
   const activeSlide = slides[activeIndex] ?? slides[0];
   if (!activeSlide) return null;
@@ -90,9 +90,16 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setPaused(false);
+        }
+      }}
       onPointerDown={(e) => {
         pointerStart.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerCancel={() => {
+        pointerStart.current = null;
       }}
       onPointerUp={(e) => {
         if (!pointerStart.current) return;

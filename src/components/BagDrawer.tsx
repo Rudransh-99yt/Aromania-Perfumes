@@ -21,6 +21,8 @@ import {
 } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
 import {
+  buildWhatsAppOrderUrl,
+  clampQty,
   formatINR,
   formatTraySelectionNames,
   getTrayPackSpec,
@@ -55,54 +57,21 @@ export function BagDrawer() {
     Math.round((totals.subtotal / STORE_CONFIG.shipping.freeAbove) * 100)
   );
 
+  const normalizedAppliedCode = appliedCouponCode?.trim().toUpperCase() ?? null;
   const canShowOneTapCashback =
     Boolean(activeAvailableVoucher) &&
     totals.has50ml &&
-    appliedCouponCode !== activeAvailableVoucher?.code;
+    normalizedAppliedCode !== activeAvailableVoucher?.code.trim().toUpperCase();
 
-  const whatsappUrl = useMemo(() => {
-    const lines = cart.map((item) => {
-      if (item.kind === "duo") {
-        const spec = getTrayPackSpec(item.size);
-        return `- ${spec.cartTitle} (${formatTraySelectionNames(
-          item.duoSelection
-        )}) x${item.qty} = ${formatINR(getUnitPrice(item) * item.qty)}`;
-      }
-      const scent = FRAGRANCE_MAP[item.id];
-      return `- ${scent.name} (${item.size}) x${item.qty} = ${formatINR(
-        getUnitPrice(item) * item.qty
-      )}`;
-    });
-
-    const discountLine =
-      totals.promoDiscount > 0
-        ? `\nCode (${totals.appliedCouponCode}): -${formatINR(
-            totals.promoDiscount
-          )}`
-        : "";
-    const shippingLine = `\nShipping: ${
-      totals.shippingFee === 0
-        ? "Complimentary"
-        : formatINR(totals.shippingFee)
-    }`;
-    const giftLine =
-      giftNote.enabled &&
-      (giftNote.recipientName.trim() || giftNote.message.trim())
-        ? `\nComplimentary Gift Note:\nTo: ${
-            giftNote.recipientName.trim() || "Recipient"
-          }\nNote: "${giftNote.message.trim()}"`
-        : "";
-
-    const message = `Hello AROMANIA Concierge, I would like to place an order:\n${lines.join(
-      "\n"
-    )}${discountLine}${shippingLine}${giftLine}\nTotal Payable: ${formatINR(
-      totals.total
-    )}`;
-
-    return `https://wa.me/${
-      STORE_CONFIG.brand.whatsappNumber
-    }?text=${encodeURIComponent(message)}`;
-  }, [cart, totals, giftNote]);
+  const whatsappUrl = useMemo(
+    () =>
+      buildWhatsAppOrderUrl({
+        items: cart,
+        totals,
+        giftNote,
+      }),
+    [cart, totals, giftNote]
+  );
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,8 +171,9 @@ export function BagDrawer() {
                   {cart.map((item) => {
                     const unitAnchor = getUnitPriceAnchor(item);
                     const unitPrice = getUnitPrice(item);
-                    const lineTotal = unitPrice * item.qty;
-                    const lineMrp = unitAnchor.mrp * item.qty;
+                    const safeQty = clampQty(item.qty);
+                    const lineTotal = unitPrice * safeQty;
+                    const lineMrp = unitAnchor.mrp * safeQty;
 
                     if (item.kind === "duo") {
                       const spec = getTrayPackSpec(item.size);
@@ -393,12 +363,14 @@ export function BagDrawer() {
                       <div className="flex items-center gap-2.5">
                         <Gift className="h-4 w-4 shrink-0 text-[#F3E2B3]" />
                         <div>
-                          <p className="text-xs font-semibold text-[#F3E2B3]">
-                            Apply ₹258 Cashback
+                          <p className="tabular-nums text-xs font-semibold text-[#F3E2B3]">
+                            Apply ₹258 Bottle Credit
                           </p>
                           <p className="text-[10px] tracking-wider text-[#9E968A]">
-                            Voucher {activeAvailableVoucher.code} earned from
-                            your Discovery Tray
+                            {totals.appliedCouponCode ===
+                            STORE_CONFIG.coupons.demoPromoCode
+                              ? `Voucher ${activeAvailableVoucher.code} (replaces ${STORE_CONFIG.coupons.demoPromoCode})`
+                              : `Voucher ${activeAvailableVoucher.code} from your Discovery Tray`}
                           </p>
                         </div>
                       </div>
@@ -422,7 +394,9 @@ export function BagDrawer() {
                             <strong className="tracking-wider">
                               {totals.appliedCouponCode}
                             </strong>{" "}
-                            (-{formatINR(totals.promoDiscount)})
+                            <span className="tabular-nums">
+                              (-{formatINR(totals.promoDiscount)})
+                            </span>
                           </span>
                         </div>
                         <button
@@ -458,9 +432,21 @@ export function BagDrawer() {
                     )}
 
                     {(couponFeedback || totals.couponError) && (
-                      <p className="mt-2 text-[11px] text-[#F3E2B3]/90">
-                        {couponFeedback || totals.couponError}
-                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#F3E2B3]/90">
+                        <p>{couponFeedback || totals.couponError}</p>
+                        {appliedCouponCode && !totals.appliedCouponCode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeCoupon();
+                              setCouponFeedback(null);
+                            }}
+                            className="shrink-0 text-[#9E968A] underline-offset-2 hover:text-[#F7F3EB] hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </>

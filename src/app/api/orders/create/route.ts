@@ -64,10 +64,27 @@ function generateOrderId(): string {
   return `ARM-2026-${token}`;
 }
 
+function asPlainObject(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function asTrimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function hashOrderPayload(payload: unknown): string {
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(payload))
+    .digest("hex")
+    .slice(0, 24);
+}
+
 export async function POST(request: Request) {
-  let body: IncomingOrderBody;
+  let rawJson: unknown;
   try {
-    body = (await request.json()) as IncomingOrderBody;
+    rawJson = await request.json();
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON order payload." },
@@ -75,15 +92,14 @@ export async function POST(request: Request) {
     );
   }
 
-  // Check idempotency key to prevent duplicate submissions
-  const rawIdempotencyKey = sanitizePlainText(body.idempotencyKey, 96);
-  if (rawIdempotencyKey) {
-    pruneExpiredIdempotency();
-    const cached = idempotencyStore.get(rawIdempotencyKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return NextResponse.json(cached.payload);
-    }
+  const parsedObj = asPlainObject(rawJson);
+  if (!parsedObj) {
+    return NextResponse.json(
+      { error: "Order payload must be a JSON object." },
+      { status: 400 }
+    );
   }
+  const body = parsedObj as IncomingOrderBody;
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
   if (rawItems.length === 0) {
@@ -92,10 +108,24 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+  if (rawItems.length > 30) {
+    return NextResponse.json(
+      { error: "Too many separate items in one order." },
+      { status: 400 }
+    );
+  }
 
   // Strictly validate quantities (integers 1..10 only) and reconstruct every SKU price server-side
   const normalizedItems: CartItem[] = [];
-  for (const raw of rawItems) {
+  for (const entry of rawItems) {
+    const raw = asPlainObject(entry) as IncomingItem | null;
+    if (!raw) {
+      return NextResponse.json(
+        { error: "Each item in your bag must be a valid product entry." },
+        { status: 400 }
+      );
+    }
+
     if (
       typeof raw.qty !== "number" ||
       !Number.isInteger(raw.qty) ||
@@ -109,14 +139,30 @@ export async function POST(request: Request) {
     }
 
     const qty = raw.qty;
-    const traySize: TrayPackSize | null =
-      raw.size === "trio" || raw.id === "discovery-trio"
+    const rawId = typeof raw.id === "string" ? raw.id : "";
+    const rawSize = typeof raw.size === "string" ? raw.size : "";
+
+    const traySizeBySize: TrayPackSize | null =
+      rawSize === "trio" || rawSize === "vault6" || rawSize === "duo"
+        ? rawSize
+        : null;
+    const traySizeById: TrayPackSize | null =
+      rawId === "discovery-trio"
         ? "trio"
-        : raw.size === "vault6" || raw.id === "discovery-vault6"
+        : rawId === "discovery-vault6"
           ? "vault6"
-          : raw.size === "duo" || raw.id === "discovery-duo"
+          : rawId === "discovery-duo"
             ? "duo"
             : null;
+
+    if (traySizeBySize && traySizeById && traySizeBySize !== traySizeById) {
+      return NextResponse.json(
+        { error: "Discovery box identifier and pack size do not match." },
+        { status: 400 }
+      );
+    }
+
+    const traySize = traySizeBySize ?? traySizeById;
 
     if (traySize) {
       const traySpec = getTrayPackSpec(traySize);
@@ -143,9 +189,9 @@ export async function POST(request: Request) {
     }
 
     if (
-      !raw.id ||
-      !isValidFragranceId(raw.id) ||
-      (raw.size !== "50ml" && raw.size !== "10ml")
+      !rawId ||
+      !isValidFragranceId(rawId) ||
+      (rawSize !== "50ml" && rawSize !== "10ml")
     ) {
       return NextResponse.json(
         { error: "One or more items in your bag could not be verified." },
@@ -154,10 +200,10 @@ export async function POST(request: Request) {
     }
 
     normalizedItems.push({
-      key: makeSingleItemKey(raw.id, raw.size),
+      key: makeSingleItemKey(rawId, rawSize),
       kind: "single",
-      id: raw.id,
-      size: raw.size,
+      id: rawId,
+      size: rawSize,
       qty,
     });
   }
@@ -167,11 +213,11 @@ export async function POST(request: Request) {
       ? body.paymentMethod
       : "card";
 
-  const shipping = body.shipping;
+  const shipping = asPlainObject(body.shipping) as IncomingOrderBody["shipping"];
   const fullName = sanitizePlainText(shipping?.fullName, 80);
-  const mobile = (shipping?.mobile ?? "").trim();
+  const mobile = asTrimmedString(shipping?.mobile);
   const email = sanitizePlainText(shipping?.email, 120);
-  const pin = (shipping?.pin ?? "").trim();
+  const pin = asTrimmedString(shipping?.pin);
   const city = sanitizePlainText(shipping?.city, 60);
   const state = sanitizePlainText(shipping?.state, 60);
   const address = sanitizePlainText(shipping?.address, 220);
@@ -207,22 +253,48 @@ export async function POST(request: Request) {
     );
   }
 
-  const giftNote: GiftNotePayload | null = body.giftNote?.enabled
+  const rawGift = asPlainObject(body.giftNote) as IncomingOrderBody["giftNote"];
+  const giftNote: GiftNotePayload | null = rawGift?.enabled
     ? {
         enabled: true,
-        recipientName: sanitizePlainText(body.giftNote.recipientName, 50),
-        message: sanitizePlainText(body.giftNote.message, 140),
+        recipientName: sanitizePlainText(rawGift.recipientName, 50),
+        message: sanitizePlainText(rawGift.message, 140),
       }
     : null;
 
+  const couponCode =
+    typeof body.couponCode === "string" ? body.couponCode.trim() : null;
+
   const usedVoucherCodes = Array.isArray(body.usedVoucherCodes)
-    ? body.usedVoucherCodes.map((c) => sanitizePlainText(String(c), 24).toUpperCase())
+    ? body.usedVoucherCodes
+        .filter((c): c is string => typeof c === "string")
+        .map((c) => sanitizePlainText(c, 24).toUpperCase())
     : [];
+
+  // Bind idempotency key to payload hash so distinct orders/buyers never collide or leak PII
+  const rawIdempotencyKey = sanitizePlainText(body.idempotencyKey, 96);
+  const scopedIdempotencyKey = rawIdempotencyKey
+    ? `${rawIdempotencyKey}:${hashOrderPayload({
+        normalizedItems,
+        couponCode,
+        paymentMethod,
+        giftNote,
+        shipping: { fullName, mobile, email, pin, city, state, address },
+      })}`
+    : "";
+
+  if (scopedIdempotencyKey) {
+    pruneExpiredIdempotency();
+    const cached = idempotencyStore.get(scopedIdempotencyKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json(cached.payload);
+    }
+  }
 
   // TODO: Validate single-use CB258-* voucher status against Supabase vouchers table when configured.
   const pricing = calculateOrderTotals({
     items: normalizedItems,
-    couponCode: body.couponCode ?? null,
+    couponCode,
     paymentMethod,
     usedVoucherCodes,
   });
@@ -316,8 +388,8 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  if (rawIdempotencyKey) {
-    idempotencyStore.set(rawIdempotencyKey, {
+  if (scopedIdempotencyKey) {
+    idempotencyStore.set(scopedIdempotencyKey, {
       expiresAt: Date.now() + 10 * 60 * 1000,
       payload: responsePayload,
     });

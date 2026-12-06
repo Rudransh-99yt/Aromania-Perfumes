@@ -31,7 +31,7 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
   return (
     <article
       ref={reelCardRef}
-      className="group relative aspect-[9/16] w-[238px] shrink-0 snap-start overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.22)] bg-[#0E0D0C] sm:w-[258px]"
+      className="group relative aspect-[9/16] w-[254px] shrink-0 snap-start overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.22)] bg-[#0E0D0C] sm:w-[272px]"
     >
       {reel.videoSrc ? (
         <video
@@ -62,29 +62,31 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070708] via-[#070708]/25 to-[#070708]/45"
       />
 
-      {/* Top Overlay: Duration & Mute/Unmute Toggle */}
+      {/* Top Overlay: Duration & Mute/Unmute Toggle (only when video is present) */}
       <div className="absolute inset-x-3.5 top-3.5 z-10 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#070708]/75 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#F3E2B3] backdrop-blur-md">
           <Play className="h-2.5 w-2.5 fill-[#D4AF37] text-[#D4AF37]" />
           {reel.duration}
         </span>
 
-        <button
-          type="button"
-          onClick={toggleAudio}
-          aria-label={muted ? "Unmute reel audio" : "Mute reel audio"}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#070708]/75 text-[#F7F3EB] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
-        >
-          {muted ? (
-            <VolumeX className="h-3.5 w-3.5 text-[#9E968A]" />
-          ) : (
-            <Volume2 className="h-3.5 w-3.5 text-[#F3E2B3]" />
-          )}
-        </button>
+        {reel.videoSrc && (
+          <button
+            type="button"
+            onClick={toggleAudio}
+            aria-label={muted ? "Unmute reel audio" : "Mute reel audio"}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#070708]/75 text-[#F7F3EB] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5 text-[#9E968A]" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 text-[#F3E2B3]" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Caption + Bottom Frosted Obsidian Product Pill */}
-      <div className="absolute inset-x-3 bottom-3 z-10 space-y-2.5">
+      <div className="absolute inset-x-2.5 bottom-3 z-10 space-y-2.5">
         <div className="px-1">
           <p className="text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]">
             {reel.handle}
@@ -94,20 +96,19 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[rgba(212,175,55,0.3)] bg-[#0E0D0C]/88 p-2.5 backdrop-blur-xl">
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-[rgba(212,175,55,0.3)] bg-[#0E0D0C]/90 p-2.5 backdrop-blur-xl">
           <Link
             href={`/product/${fragrance.id}`}
             className="min-w-0 flex-1 text-left focus:outline-none"
           >
-            <p className="truncate font-serif text-base text-[#F7F3EB] transition-colors hover:text-[#F3E2B3]">
+            <p className="truncate font-serif text-[15px] leading-tight text-[#F7F3EB] transition-colors hover:text-[#F3E2B3] sm:text-base">
               {fragrance.name}
             </p>
-            <p className="tabular-nums flex items-baseline gap-1.5 text-[10px] text-[#9E968A]">
-              <span>{reel.size} •</span>
+            <p className="tabular-nums mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap text-[10.5px] text-[#9E968A]">
+              <span>{reel.size}</span>
               <span className="line-through">{formatINR(priceAnchor.mrp)}</span>
-              <span className="font-medium text-[#F3E2B3]">{formatINR(price)}</span>
-              <span className="font-medium text-emerald-400/90">
-                {priceAnchor.discountText}
+              <span className="font-semibold text-[#F3E2B3]">
+                {formatINR(price)}
               </span>
             </p>
           </Link>
@@ -132,10 +133,10 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
                 sourceEl: reelCardRef.current ?? btnRef.current,
               })
             }
-            className="gold-button inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
+            className="gold-button inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em]"
           >
-            <ShoppingBag className="h-2.5 w-2.5" />
-            ADD TO BAG
+            <ShoppingBag className="h-2.5 w-2.5 shrink-0" />
+            <span>ADD TO BAG</span>
           </button>
         </div>
       </div>

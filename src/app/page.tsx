@@ -11,15 +11,13 @@ import { Footer } from "@/components/Footer";
 import { STORE_CONFIG } from "@/config/storeConfig";
 import { formatINR } from "@/lib/pricing";
 import {
-  resolveCampaignSlides,
   resolveHeroCarouselSlides,
   resolveShoppableReels,
 } from "@/lib/resolveMedia";
 
 export default function HomePage() {
   const heroSlides = resolveHeroCarouselSlides();
-  const campaignSlides = resolveCampaignSlides();
-  const reels = resolveShoppableReels(campaignSlides);
+  const reels = resolveShoppableReels();
 
   return (
     <div className="min-h-screen bg-[#070708] text-[#F7F3EB]">
@@ -38,7 +36,9 @@ export default function HomePage() {
             <span className="text-[#D4AF37]/45">•</span>
             <span>
               Complimentary Pan-India Shipping Above{" "}
-              {formatINR(STORE_CONFIG.shipping.freeAbove)}
+              <span className="tabular-nums">
+                {formatINR(STORE_CONFIG.shipping.freeAbove)}
+              </span>
             </span>
             <span className="text-[#D4AF37]/45">•</span>
             <span className="text-[#F3E2B3]">5% Extra Off on Prepaid UPI</span>

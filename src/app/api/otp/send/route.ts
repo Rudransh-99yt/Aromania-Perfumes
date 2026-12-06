@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { resetOtpAttempts } from "@/lib/otpStore";
+import { isOtpLocked, resetOtpAttempts } from "@/lib/otpStore";
 
 const OTP_SIGNING_SECRET =
   process.env.RAZORPAY_KEY_SECRET ||
@@ -19,9 +19,9 @@ function signOtpToken(mobile: string, otp: string, exp: number): string {
 }
 
 export async function POST(request: Request) {
-  let body: { mobile?: string; email?: string };
+  let rawJson: unknown;
   try {
-    body = (await request.json()) as { mobile?: string; email?: string };
+    rawJson = await request.json();
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON payload." },
@@ -29,13 +29,31 @@ export async function POST(request: Request) {
     );
   }
 
-  const mobile = (body.mobile ?? "").trim();
-  const email = (body.email ?? "").trim();
+  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) {
+    return NextResponse.json(
+      { error: "Invalid OTP request payload." },
+      { status: 400 }
+    );
+  }
+
+  const body = rawJson as { mobile?: unknown; email?: unknown };
+  const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim() : "";
 
   if (!/^[6-9]\d{9}$/.test(mobile)) {
     return NextResponse.json(
       { error: "Enter a valid 10-digit Indian mobile number." },
       { status: 400 }
+    );
+  }
+
+  if (isOtpLocked(mobile)) {
+    return NextResponse.json(
+      {
+        error:
+          "Too many incorrect OTP attempts. Please try again after 10 minutes.",
+      },
+      { status: 429 }
     );
   }
 
@@ -45,7 +63,7 @@ export async function POST(request: Request) {
   const exp = Date.now() + 10 * 60 * 1000;
 
   if (resendApiKey && email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    const code = String(crypto.randomInt(1000, 9999));
+    const code = String(crypto.randomInt(1000, 10000));
     const token = signOtpToken(mobile, code, exp);
 
     try {
@@ -81,6 +99,6 @@ export async function POST(request: Request) {
     ok: true,
     demoMode: true,
     token: demoToken,
-    message: "Demo Mode active — enter verification code 1234.",
+    message: "Demo Mode: enter verification code 1234.",
   });
 }

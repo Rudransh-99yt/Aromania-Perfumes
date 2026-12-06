@@ -174,7 +174,7 @@ function FinderMatchCard({
               sourceEl: matchImgRef.current ?? addBtnRef.current,
             })
           }
-          className="gold-button inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+          className="gold-button inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
         >
           <ShoppingBag className="h-3.5 w-3.5" />
           ADD TO BAG
@@ -223,7 +223,7 @@ export function ScentFinder() {
             <button
               type="button"
               onClick={resetFinder}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.24)] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[#9E968A] transition-colors hover:border-[#D4AF37] hover:text-[#F7F3EB]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.24)] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[#9E968A] transition-colors hover:border-[#D4AF37] hover:text-[#F7F3EB]"
             >
               <RotateCcw className="h-3 w-3" />
               Retake Finder
@@ -380,7 +380,7 @@ export function ScentFinder() {
                         sourceEl: duoBridgeBtnRef.current,
                       })
                     }
-                    className="gold-button inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] sm:w-auto"
+                    className="tabular-nums gold-button inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] sm:w-auto"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
                     <span>ADD BOTH AS ₹258 TESTER DUO</span>

@@ -253,5 +253,26 @@ describe("AROMANIA Next.js API routes", () => {
     expect(vault6Data.pricing.shippingFee).toBe(0);
     expect(vault6Data.pricing.total).toBe(649);
     expect(vault6Data.issuedVoucher).toMatch(/^CB258-[A-Z0-9]{4}$/);
+
+    // Conflicting discovery tray id vs size must fail with 400
+    const mismatchRes = await POST(
+      new Request("http://localhost:3000/api/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [
+            {
+              id: "discovery-vault6",
+              size: "trio",
+              qty: 1,
+              duoSelection: ["white-oud", "vanilla-coffee", "black-aura"],
+            },
+          ],
+          paymentMethod: "card",
+          shipping: validShipping,
+        }),
+      })
+    );
+    expect(mismatchRes.status).toBe(400);
   });
 });

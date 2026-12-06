@@ -24,7 +24,7 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "AROMANIA — Essence of Elegance | 25% Extrait De Parfum",
+  title: "AROMANIA — Essence of Elegance | 25% Extrait de Parfum",
   description:
     "Luxury Extrait de Parfum at 25% oil concentration, built for Indian weather. Explore 50ml signatures and our Discovery Tray with ₹258 bottle credit.",
   openGraph: {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: siteUrl,
     siteName: "AROMANIA",
-    title: "AROMANIA — Essence of Elegance | 25% Extrait De Parfum",
+    title: "AROMANIA — Essence of Elegance | 25% Extrait de Parfum",
     description:
       "25% Oil Concentration • Up to 12-hour longevity. Discover six luxury Extraits and our 10ml Discovery Tray.",
     images: [
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AROMANIA — Essence of Elegance | 25% Extrait De Parfum",
+    title: "AROMANIA — Essence of Elegance | 25% Extrait de Parfum",
     description:
       "25% Oil Concentration • Up to 12-hour longevity. Built for Indian weather.",
     images: ["/images/campaigns/hero-1-black-aura.png"],

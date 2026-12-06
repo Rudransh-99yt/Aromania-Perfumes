@@ -57,7 +57,7 @@ const TRAY_COPY: Record<
     ctaVerb: "ADD DUO",
   },
   trio: {
-    eyebrow: "Curated Trio • Save ₹18 + ₹258 Credit",
+    eyebrow: "3-Vial Trio • Save ₹18 + ₹258 Credit",
     subtitle:
       "Select three 10ml testers for ₹369. Saves ₹18 plus includes a ₹258 credit toward any 50ml bottle.",
     readyPill: "Trio Ready • ₹258 Bottle Credit",
@@ -634,7 +634,7 @@ export function DiscoveryTray() {
                 })}
               </div>
 
-              {/* Responsive Illuminated Bottom Summary Bar — Zero Button Clipping */}
+              {/* Responsive Illuminated Bottom Summary Bar — Zero Button or Text Clipping */}
               <div
                 className={`mt-4 flex w-full flex-col justify-between gap-3 rounded-2xl border px-4 py-3.5 transition-all duration-500 sm:flex-row sm:items-center sm:px-5 ${
                   isComplete
@@ -650,7 +650,7 @@ export function DiscoveryTray() {
                   />
                   <div className="min-w-0 flex-1 text-left">
                     <p
-                      className={`truncate text-xs font-medium transition-colors duration-500 ${
+                      className={`text-xs font-medium leading-snug transition-colors duration-500 ${
                         isComplete ? "text-[#F3E2B3]" : "text-[#9E968A]"
                       }`}
                     >
@@ -660,21 +660,23 @@ export function DiscoveryTray() {
                             slotCount - filledCount === 1 ? "" : "s"
                           }`}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-[#9E968A]">
-                      <span className="tabular-nums mr-1.5 line-through">
+                    <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[11px] leading-snug text-[#9E968A]">
+                      <span className="tabular-nums line-through">
                         {formatINR(packSpec.mrp)}
                       </span>
-                      <span className="tabular-nums mr-1.5 font-medium text-[#F3E2B3]">
+                      <span className="tabular-nums font-medium text-[#F3E2B3]">
                         {formatINR(packSpec.price)}
                       </span>
-                      <span className="mr-1.5 text-emerald-400/90 font-medium">
+                      <span className="tabular-nums font-medium text-emerald-400/90">
                         {getPriceAnchor(packSize).discountText}
                       </span>
-                      <span aria-hidden="true">• </span>
-                      {moodSummary ||
-                        (isHydrated && activeAvailableVoucher
-                          ? `Active Credit: ${activeAvailableVoucher.code}`
-                          : copy.creditNote)}
+                      <span aria-hidden="true">•</span>
+                      <span>
+                        {moodSummary ||
+                          (isHydrated && activeAvailableVoucher
+                            ? `Active Credit: ${activeAvailableVoucher.code}`
+                            : copy.creditNote)}
+                      </span>
                     </p>
                   </div>
                 </div>

@@ -114,8 +114,8 @@ export function clampQty(qty: number): number {
 }
 
 /** Strips HTML tags, angle brackets, and script-like control chars from user strings */
-export function sanitizePlainText(raw: string | null | undefined, maxLen = 200): string {
-  if (!raw) return "";
+export function sanitizePlainText(raw: unknown, maxLen = 200): string {
+  if (typeof raw !== "string") return "";
   return raw
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
     .replace(/<[^>]+>/g, "")
@@ -205,10 +205,11 @@ export function generateCashbackVoucherCode(): string {
 }
 
 export function validateCouponCode(
-  rawCode: string | null | undefined,
+  rawCode: unknown,
   options: { has50ml: boolean; usedCodes?: string[] }
 ): CouponValidationResult {
-  const normalizedCode = (rawCode ?? "").trim().toUpperCase();
+  const normalizedCode =
+    typeof rawCode === "string" ? rawCode.trim().toUpperCase() : "";
   if (!normalizedCode) {
     return {
       valid: false,
@@ -227,7 +228,10 @@ export function validateCouponCode(
   }
 
   if (CASHBACK_CODE_PATTERN.test(normalizedCode)) {
-    if (options.usedCodes?.includes(normalizedCode)) {
+    const usedSet = new Set(
+      (options.usedCodes ?? []).map((code) => String(code).trim().toUpperCase())
+    );
+    if (usedSet.has(normalizedCode)) {
       return {
         valid: false,
         normalizedCode,
@@ -300,8 +304,9 @@ export function calculateOrderTotals(params: {
   let couponError: string | null = null;
   let promoDiscount = 0;
 
-  if (couponCode && couponCode.trim().length > 0 && subtotal > 0) {
-    const validation = validateCouponCode(couponCode, {
+  const cleanCouponCode = typeof couponCode === "string" ? couponCode.trim() : "";
+  if (cleanCouponCode.length > 0 && subtotal > 0) {
+    const validation = validateCouponCode(cleanCouponCode, {
       has50ml,
       usedCodes: usedVoucherCodes,
     });
@@ -360,4 +365,82 @@ export function calculateOrderTotals(params: {
     amountToFreeShipping,
     freeShippingUnlocked,
   };
+}
+
+/** Builds a penny-accurate WhatsApp concierge order summary shared by BagDrawer and CheckoutModal. */
+export function buildWhatsAppOrderUrl(params: {
+  items: CartItem[];
+  totals: OrderTotals;
+  giftNote: GiftNotePayload;
+  paymentMethod?: PaymentMethod;
+  delivery?: {
+    fullName?: string;
+    mobile?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    pin?: string;
+  };
+}): string {
+  const { items, totals, giftNote, paymentMethod, delivery } = params;
+
+  const lines = items.map((item) => {
+    const qty = clampQty(item.qty);
+    const lineTotal = formatINR(getUnitPrice(item) * qty);
+    if (item.kind === "duo") {
+      const spec = getTrayPackSpec(item.size);
+      return `- ${spec.cartTitle} (${formatTraySelectionNames(item.duoSelection)}) x${qty} = ${lineTotal}`;
+    }
+    const scent = FRAGRANCE_MAP[item.id];
+    return `- ${scent.name} (${item.size}) x${qty} = ${lineTotal}`;
+  });
+
+  const discountLine =
+    totals.promoDiscount > 0 && totals.appliedCouponCode
+      ? `\nCode (${totals.appliedCouponCode}): -${formatINR(totals.promoDiscount)}`
+      : "";
+  const upiLine =
+    totals.upiDiscount > 0
+      ? `\nUPI Privilege (5%): -${formatINR(totals.upiDiscount)}`
+      : "";
+  const shippingLine = `\nShipping: ${
+    totals.shippingFee === 0 ? "Complimentary" : formatINR(totals.shippingFee)
+  }`;
+  const codLine =
+    totals.codFee > 0 ? `\nCOD Handling Fee: +${formatINR(totals.codFee)}` : "";
+  const giftLine =
+    giftNote.enabled &&
+    (giftNote.recipientName.trim() || giftNote.message.trim())
+      ? `\nComplimentary Gift Note:\nTo: ${
+          giftNote.recipientName.trim() || "Recipient"
+        }\nNote: "${giftNote.message.trim()}"`
+      : "";
+
+  const cleanName = delivery?.fullName?.trim() || "";
+  const cleanAddress = delivery?.address?.trim() || "";
+  const addressParts = [
+    cleanAddress,
+    delivery?.city?.trim(),
+    delivery?.state?.trim(),
+    delivery?.pin?.trim(),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const deliveryLine =
+    cleanName || addressParts
+      ? `\nDelivery: ${cleanName || "Customer"}${
+          delivery?.mobile?.trim() ? ` (${delivery.mobile.trim()})` : ""
+        }${addressParts ? ` - ${addressParts}` : ""}`
+      : "";
+
+  const methodTag = paymentMethod ? ` (${paymentMethod.toUpperCase()})` : "";
+  const message = `Hello AROMANIA Concierge, I would like to place an order:\n${lines.join(
+    "\n"
+  )}${discountLine}${upiLine}${shippingLine}${codLine}${giftLine}${deliveryLine}\nTotal Payable${methodTag}: ${formatINR(
+    totals.total
+  )}`;
+
+  return `https://wa.me/${STORE_CONFIG.brand.whatsappNumber}?text=${encodeURIComponent(
+    message
+  )}`;
 }

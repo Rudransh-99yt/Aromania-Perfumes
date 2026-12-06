@@ -62,7 +62,14 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
   const currentSlide = slides[activeSlide] ?? slides[0];
   const priceAnchor = getPriceAnchor(size);
   const price = priceAnchor.price;
-  const reviewCount = SCENT_REVIEWS[fragrance.id]?.length ?? 4;
+  const fragranceReviews = SCENT_REVIEWS[fragrance.id] ?? [];
+  const reviewCount = fragranceReviews.length;
+  const averageRating =
+    reviewCount > 0
+      ? (
+          fragranceReviews.reduce((acc, r) => acc + r.rating, 0) / reviewCount
+        ).toFixed(1)
+      : "4.9";
 
   const stepSlide = (delta: number) => {
     setZoomed(false);
@@ -232,8 +239,10 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     className="inline-flex items-center gap-1.5 text-xs text-[#F3E2B3] underline-offset-4 hover:underline"
                   >
                     <Star className="h-3.5 w-3.5 fill-[#D4AF37] text-[#D4AF37]" />
-                    <span className="tabular-nums font-semibold">4.9</span>
-                    <span className="text-[#9E968A]">
+                    <span className="tabular-nums font-semibold">
+                      {averageRating}
+                    </span>
+                    <span className="tabular-nums text-[#9E968A]">
                       ({reviewCount} reviews)
                     </span>
                   </a>
@@ -300,10 +309,10 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                       sourceEl: heroFrameRef.current ?? addBtnRef.current,
                     })
                   }
-                  className="gold-button flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-xs font-semibold uppercase tracking-[0.2em]"
+                  className="tabular-nums gold-button flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full py-3.5 text-xs font-semibold uppercase tracking-[0.2em]"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  ADD TO BAG — {formatINR(price)}
+                  ADD TO BAG • {formatINR(price)}
                 </button>
 
                 {/* Compact PIN Delivery Check */}
@@ -410,13 +419,13 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                       >
                         <ul className="space-y-2 p-5 text-xs leading-relaxed text-[#9E968A]">
                           <li>
-                            • <strong className="text-[#F7F3EB]">25% Extrait Oil</strong> — More than double standard 10% Eau de Parfum concentration.
+                            • <strong className="text-[#F7F3EB]">25% Extrait Oil:</strong> More than double standard 10% Eau de Parfum concentration.
                           </li>
                           <li>
-                            • <strong className="text-[#F7F3EB]">{fragrance.longevity}</strong> — Macerated for high-projection performance in Indian warmth.
+                            • <strong className="text-[#F7F3EB]">{fragrance.longevity}:</strong> Macerated for high-projection performance in Indian warmth.
                           </li>
                           <li>
-                            • <strong className="text-[#F7F3EB]">Occasion Fit</strong> — {fragrance.fitSummary}.
+                            • <strong className="text-[#F7F3EB]">Occasion Fit:</strong> {fragrance.fitSummary}.
                           </li>
                         </ul>
                       </motion.div>

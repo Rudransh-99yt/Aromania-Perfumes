@@ -10,9 +10,9 @@ interface VerifyPaymentBody {
 }
 
 export async function POST(request: Request) {
-  let body: VerifyPaymentBody;
+  let rawJson: unknown;
   try {
-    body = (await request.json()) as VerifyPaymentBody;
+    rawJson = await request.json();
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON verification payload." },
@@ -20,9 +20,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const orderId = (body.serverOrderId || body.razorpay_order_id || "").trim();
-  const paymentId = (body.razorpay_payment_id || "").trim();
-  const signature = (body.razorpay_signature || "").trim();
+  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) {
+    return NextResponse.json(
+      { error: "Invalid verification request payload." },
+      { status: 400 }
+    );
+  }
+
+  const body = rawJson as VerifyPaymentBody;
+  const serverOrderId =
+    typeof body.serverOrderId === "string" ? body.serverOrderId.trim() : "";
+  const razorpayOrderId =
+    typeof body.razorpay_order_id === "string"
+      ? body.razorpay_order_id.trim()
+      : "";
+  const orderId = serverOrderId || razorpayOrderId;
+  const paymentId =
+    typeof body.razorpay_payment_id === "string"
+      ? body.razorpay_payment_id.trim()
+      : "";
+  const signature =
+    typeof body.razorpay_signature === "string"
+      ? body.razorpay_signature.trim()
+      : "";
 
   if (!orderId || !paymentId) {
     return NextResponse.json(

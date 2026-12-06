@@ -23,6 +23,8 @@ import {
 import { FRAGRANCE_MAP, STORE_CONFIG } from "@/config/storeConfig";
 import { useStore } from "@/context/StoreContext";
 import {
+  buildWhatsAppOrderUrl,
+  clampQty,
   formatINR,
   formatTraySelectionNames,
   getTrayPackSpec,
@@ -100,7 +102,6 @@ export function CheckoutModal() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submitLockRef = useRef(false);
-  const idempotencySeqRef = useRef(0);
   const activeIdempotencyKeyRef = useRef<string | null>(null);
 
   // Step 3: Confirmed state
@@ -110,42 +111,37 @@ export function CheckoutModal() {
   const activeTotals = computeTotalsForMethod(paymentTab);
   const upiSavingsPreview = computeTotalsForMethod("upi").upiDiscount;
 
-  const whatsappCheckoutUrl = useMemo(() => {
-    const lines = cart.map((item) => {
-      if (item.kind === "duo") {
-        const spec = getTrayPackSpec(item.size);
-        return `- ${spec.cartTitle} (${formatTraySelectionNames(
-          item.duoSelection
-        )}) x${item.qty} = ${formatINR(getUnitPrice(item) * item.qty)}`;
-      }
-      const scent = FRAGRANCE_MAP[item.id];
-      return `- ${scent.name} (${item.size}) x${item.qty} = ${formatINR(
-        getUnitPrice(item) * item.qty
-      )}`;
-    });
-
-    const giftLine =
-      giftNote.enabled &&
-      (giftNote.recipientName.trim() || giftNote.message.trim())
-        ? `\nComplimentary Gift Note:\nTo: ${
-            giftNote.recipientName.trim() || "Recipient"
-          }\nNote: "${giftNote.message.trim()}"`
-        : "";
-    const addressLine =
-      fullName.trim() || address.trim()
-        ? `\nDelivery: ${fullName.trim()} (${mobile.trim()}) - ${address.trim()}, ${city.trim()} ${pin.trim()}`
-        : "";
-
-    const msg = `Hello AROMANIA Concierge, please confirm my order:\n${lines.join(
-      "\n"
-    )}${giftLine}${addressLine}\nPayable (${paymentTab.toUpperCase()}): ${formatINR(
-      activeTotals.total
-    )}`;
-
-    return `https://wa.me/${
-      STORE_CONFIG.brand.whatsappNumber
-    }?text=${encodeURIComponent(msg)}`;
-  }, [cart, giftNote, fullName, mobile, address, city, pin, paymentTab, activeTotals.total]);
+  const whatsappCheckoutUrl = useMemo(
+    () =>
+      buildWhatsAppOrderUrl({
+        items: cart,
+        totals: step === "payment" ? activeTotals : totals,
+        giftNote,
+        paymentMethod: step === "payment" ? paymentTab : undefined,
+        delivery: {
+          fullName,
+          mobile,
+          address,
+          city,
+          state: stateName,
+          pin,
+        },
+      }),
+    [
+      cart,
+      step,
+      activeTotals,
+      totals,
+      giftNote,
+      paymentTab,
+      fullName,
+      mobile,
+      address,
+      city,
+      stateName,
+      pin,
+    ]
+  );
 
   // Live Indian PIN Code Lookup on 6 digits
   useEffect(() => {
@@ -177,21 +173,24 @@ export function CheckoutModal() {
 
   const getOrCreateIdempotencyKey = () => {
     if (!activeIdempotencyKeyRef.current) {
-      idempotencySeqRef.current += 1;
-      activeIdempotencyKeyRef.current = `idem-${idempotencySeqRef.current}-${cart.length}-${totals.total}`;
+      const uuid =
+        typeof globalThis.crypto?.randomUUID === "function"
+          ? globalThis.crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      activeIdempotencyKeyRef.current = `idem-${uuid}`;
     }
     return activeIdempotencyKeyRef.current;
   };
 
   const resetAndClose = () => {
     setCheckoutOpen(false);
+    activeIdempotencyKeyRef.current = null;
     if (step === "confirmed") {
       setStep("shipping");
       setConfirmed(null);
       setCodOtpPhase(false);
       setCodOtpInput("");
       setCardFlipped(false);
-      activeIdempotencyKeyRef.current = null;
     }
   };
 
@@ -231,6 +230,7 @@ export function CheckoutModal() {
   const handleContinueToPayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (validateShipping()) {
+      activeIdempotencyKeyRef.current = null;
       setPaymentError(null);
       setStep("payment");
     }
@@ -411,7 +411,7 @@ export function CheckoutModal() {
         return;
       }
       setCodOtpToken(data.token ?? "");
-      setCodOtpHint(data.message ?? "Demo Mode active — enter OTP 1234.");
+      setCodOtpHint(data.message ?? "Demo Mode: enter verification code 1234.");
       setCodOtpPhase(true);
     } catch {
       setPaymentError("Unable to reach OTP service.");
@@ -566,12 +566,13 @@ export function CheckoutModal() {
                   <div className="flex items-center justify-between gap-2 pb-2.5 text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
                     <span>Order Summary ({activeTotals.itemCount} items)</span>
                     <span className="tabular-nums font-serif text-base font-medium normal-case tracking-normal text-[#F3E2B3]">
-                      {formatINR(activeTotals.total)}
+                      {formatINR(step === "payment" ? activeTotals.total : totals.total)}
                     </span>
                   </div>
 
                   <div className="flex gap-3 overflow-x-auto pb-1">
                     {cart.map((item) => {
+                      const safeQty = clampQty(item.qty);
                       const title =
                         item.kind === "duo"
                           ? getTrayPackSpec(item.size).shortLabel
@@ -579,7 +580,7 @@ export function CheckoutModal() {
                       const subtitle =
                         item.kind === "duo"
                           ? formatTraySelectionNames(item.duoSelection)
-                          : `${item.size} • Qty ${item.qty}`;
+                          : `${item.size} • Qty ${safeQty}`;
                       return (
                         <div
                           key={item.key}
@@ -594,7 +595,7 @@ export function CheckoutModal() {
                               {subtitle}
                             </p>
                             <p className="mt-0.5 tabular-nums text-[11px] font-medium text-[#F3E2B3]">
-                              {formatINR(getUnitPrice(item) * item.qty)}
+                              {formatINR(getUnitPrice(item) * safeQty)}
                             </p>
                           </div>
                         </div>
@@ -806,6 +807,7 @@ export function CheckoutModal() {
                     <button
                       type="button"
                       onClick={() => {
+                        activeIdempotencyKeyRef.current = null;
                         setPaymentError(null);
                         setCodOtpPhase(false);
                         setStep("shipping");
@@ -853,6 +855,7 @@ export function CheckoutModal() {
                           key={tab.id}
                           type="button"
                           onClick={() => {
+                            activeIdempotencyKeyRef.current = null;
                             setPaymentTab(tab.id);
                             setPaymentError(null);
                           }}
@@ -867,7 +870,7 @@ export function CheckoutModal() {
                             <span>{tab.label}</span>
                           </div>
                           <span
-                            className={`mt-0.5 text-[10px] ${
+                            className={`tabular-nums mt-0.5 text-[10px] ${
                               active ? "text-[#070708]/80" : "text-[#D4AF37]"
                             }`}
                           >
@@ -1033,7 +1036,7 @@ export function CheckoutModal() {
                       className="grid grid-cols-1 gap-6 md:grid-cols-12"
                     >
                       <div className="flex flex-col items-center justify-center rounded-2xl border border-[rgba(212,175,55,0.24)] bg-[#070708] p-5 md:col-span-5">
-                        <span className="rounded-full border border-[rgba(212,175,55,0.35)] bg-[#D4AF37]/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F3E2B3]">
+                        <span className="tabular-nums rounded-full border border-[rgba(212,175,55,0.35)] bg-[#D4AF37]/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F3E2B3]">
                           5% Prepaid Privilege Saved (
                           {formatINR(activeTotals.upiDiscount)})
                         </span>
@@ -1192,7 +1195,7 @@ export function CheckoutModal() {
                       <div className="rounded-2xl border border-[rgba(212,175,55,0.22)] bg-[#141210] p-4 text-xs">
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            <p className="font-semibold text-[#F7F3EB]">
+                            <p className="tabular-nums font-semibold text-[#F7F3EB]">
                               Cash on Delivery Handling Fee (+
                               {formatINR(STORE_CONFIG.payment.codFee)})
                             </p>

@@ -65,7 +65,24 @@ export async function POST(request: Request) {
     );
   }
 
-  // Check x-razorpay-event-id idempotency so duplicate deliveries do not double-process
+  let rawJson: unknown;
+  try {
+    rawJson = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json(
+      { error: "Malformed JSON webhook body." },
+      { status: 400 }
+    );
+  }
+
+  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) {
+    return NextResponse.json(
+      { error: "Webhook payload must be a JSON object." },
+      { status: 400 }
+    );
+  }
+
+  // Check x-razorpay-event-id idempotency only after JSON is verified valid
   const eventId = request.headers.get("x-razorpay-event-id")?.trim();
   if (eventId) {
     pruneWebhookEvents();
@@ -81,15 +98,7 @@ export async function POST(request: Request) {
     processedWebhookEvents.set(eventId, Date.now() + 24 * 60 * 60 * 1000);
   }
 
-  let eventPayload: RazorpayWebhookPayload;
-  try {
-    eventPayload = JSON.parse(rawBody) as RazorpayWebhookPayload;
-  } catch {
-    return NextResponse.json(
-      { error: "Malformed JSON webhook body." },
-      { status: 400 }
-    );
-  }
+  const eventPayload = rawJson as RazorpayWebhookPayload;
 
   const eventName = eventPayload.event ?? "unknown";
   const paymentEntity = eventPayload.payload?.payment?.entity;

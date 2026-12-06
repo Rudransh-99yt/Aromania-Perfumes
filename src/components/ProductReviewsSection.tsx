@@ -153,7 +153,7 @@ export function ProductReviewsSection({
   return (
     <section
       id="product-reviews"
-      className="border-t border-[rgba(212,175,55,0.16)] bg-[#0E0D0C]/55 py-16 sm:py-20"
+      className="scroll-mt-24 border-t border-[rgba(212,175,55,0.16)] bg-[#0E0D0C]/55 py-16 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

@@ -145,7 +145,6 @@ function ParabolicFlaconFlight({
           src={flight.imageSrc}
           alt={flight.scentLabel}
           fill
-          unoptimized
           sizes="84px"
           className="scale-[1.08] object-cover object-center"
         />
@@ -182,7 +181,7 @@ export function FlyToCartOverlay() {
         />
       ))}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
         <AnimatePresence>
           {toast && (
             <motion.div

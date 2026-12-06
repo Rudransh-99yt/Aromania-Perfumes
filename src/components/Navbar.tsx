@@ -69,7 +69,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
     if (elements.length === 0) return;
 
     const pickByScrollPosition = () => {
-      const triggerY = 175;
+      const triggerY = Math.round(window.innerHeight * 0.38);
       let current: TrackedSectionId | null = null;
       for (const { id, el } of elements) {
         if (el.getBoundingClientRect().top <= triggerY) {
@@ -79,32 +79,13 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
       setActiveSection(current);
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible.length > 0) {
-          setActiveSection(visible[0].target.id as TrackedSectionId);
-        } else {
-          pickByScrollPosition();
-        }
-      },
-      {
-        rootMargin: "-25% 0px -48% 0px",
-        threshold: [0.05, 0.25, 0.5],
-      }
-    );
-
-    for (const { el } of elements) {
-      observer.observe(el);
-    }
-
-    pickByScrollPosition();
+    const rafId = window.requestAnimationFrame(pickByScrollPosition);
     window.addEventListener("scroll", pickByScrollPosition, { passive: true });
+    window.addEventListener("resize", pickByScrollPosition, { passive: true });
     return () => {
-      observer.disconnect();
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", pickByScrollPosition);
+      window.removeEventListener("resize", pickByScrollPosition);
     };
   }, [backHref]);
 
@@ -269,7 +250,6 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             ref={bagButtonRef}
             type="button"
             onClick={() => setBagOpen(true)}
-            key={`bag-btn-${bagImpactTick}`}
             animate={
               bagImpactTick > 0
                 ? { scale: [1, 1.16, 0.96, 1] }
@@ -277,7 +257,7 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
             }
             transition={{ duration: 0.42, ease: "easeOut" }}
             aria-label={`Open shopping bag with ${itemCount} items`}
-            className="relative flex min-h-[38px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3] sm:min-h-[44px] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-[0.16em]"
+            className="relative flex min-h-[42px] items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C] px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F7F3EB] transition-colors hover:border-[rgba(212,175,55,0.55)] hover:text-[#F3E2B3] sm:min-h-[44px] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-[0.16em]"
           >
             <ShoppingBag className="h-4 w-4 text-[#D4AF37]" />
             <span>Bag</span>

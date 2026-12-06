@@ -43,13 +43,9 @@ function verifyOtpToken(token: string, mobile: string, otp: string): boolean {
 }
 
 export async function POST(request: Request) {
-  let body: { mobile?: string; otp?: string; token?: string };
+  let rawJson: unknown;
   try {
-    body = (await request.json()) as {
-      mobile?: string;
-      otp?: string;
-      token?: string;
-    };
+    rawJson = await request.json();
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON payload." },
@@ -57,9 +53,22 @@ export async function POST(request: Request) {
     );
   }
 
-  const mobile = (body.mobile ?? "").trim();
-  const otp = (body.otp ?? "").trim();
-  const token = (body.token ?? "").trim();
+  if (!rawJson || typeof rawJson !== "object" || Array.isArray(rawJson)) {
+    return NextResponse.json(
+      { error: "Invalid OTP verification payload." },
+      { status: 400 }
+    );
+  }
+
+  const body = rawJson as {
+    mobile?: unknown;
+    otp?: unknown;
+    token?: unknown;
+  };
+
+  const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
+  const otp = typeof body.otp === "string" ? body.otp.trim() : "";
+  const token = typeof body.token === "string" ? body.token.trim() : "";
 
   if (!/^[6-9]\d{9}$/.test(mobile)) {
     return NextResponse.json(

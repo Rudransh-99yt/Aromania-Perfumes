@@ -415,7 +415,7 @@ export function FragranceVaultHero() {
             type="button"
             onClick={() => stepIndex(-1)}
             aria-label="Previous fragrance"
-            className="absolute left-2 top-1/2 z-30 -translate-y-1/2 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/85 p-2.5 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] sm:left-4"
+            className="absolute left-2 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/85 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] sm:left-4"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -424,7 +424,7 @@ export function FragranceVaultHero() {
             type="button"
             onClick={() => stepIndex(1)}
             aria-label="Next fragrance"
-            className="absolute right-2 top-1/2 z-30 -translate-y-1/2 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/85 p-2.5 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] sm:right-4"
+            className="absolute right-2 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/85 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37] sm:right-4"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -513,7 +513,7 @@ export function FragranceVaultHero() {
                     return (
                       <div
                         key={chip.tier}
-                        className={`pointer-events-none absolute max-w-[164px] sm:max-w-xs ${slotClass}`}
+                        className={`pointer-events-none absolute max-w-[calc(100vw-2rem)] sm:max-w-none ${slotClass}`}
                       >
                         <motion.div
                           initial={{ opacity: 0, x: 0, y: 8, scale: 0.94 }}
@@ -529,7 +529,7 @@ export function FragranceVaultHero() {
                             times: [0, 0.1, 0.9, 1],
                             ease: [0.22, 1, 0.36, 1],
                           }}
-                          className="flex items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/85 px-3 py-1 shadow-[0_12px_30px_rgba(0,0,0,0.72)] backdrop-blur-md will-change-transform"
+                          className="flex items-center gap-1.5 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#0E0D0C]/88 px-2.5 py-1 shadow-[0_12px_30px_rgba(0,0,0,0.72)] backdrop-blur-md will-change-transform sm:px-3"
                         >
                           <span
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -538,10 +538,10 @@ export function FragranceVaultHero() {
                                 activeFragrance.mistColors.primary,
                             }}
                           />
-                          <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
+                          <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
                             {chip.tier}
                           </span>
-                          <span className="truncate text-[11px] font-medium text-[#F7F3EB]">
+                          <span className="whitespace-nowrap text-[10.5px] font-medium text-[#F7F3EB] sm:text-[11px]">
                             {chip.label}
                           </span>
                         </motion.div>
@@ -653,27 +653,27 @@ export function FragranceVaultHero() {
             onClick={() => setSoundMuted((prev) => !prev)}
             aria-label={soundMuted ? "Unmute spritz audio" : "Mute spritz audio"}
             title={soundMuted ? "Unmute spritz audio" : "Mute spritz audio"}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[rgba(212,175,55,0.26)] bg-[#0E0D0C]/85 text-[#D4AF37] transition-colors hover:border-[#D4AF37] hover:text-[#F3E2B3]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[rgba(212,175,55,0.26)] bg-[#0E0D0C]/85 text-[#D4AF37] transition-colors hover:border-[#D4AF37] hover:text-[#F3E2B3] sm:h-7 sm:w-7"
           >
             {soundMuted ? (
-              <VolumeX className="h-3 w-3" />
+              <VolumeX className="h-3.5 w-3.5" />
             ) : (
-              <Volume2 className="h-3 w-3" />
+              <Volume2 className="h-3.5 w-3.5" />
             )}
           </button>
         </div>
 
         {/* Sleek Compact Frosted-Obsidian Floating Pill Control Dock */}
-        <div className="mx-auto mt-4 flex max-w-[820px] flex-col items-center gap-3">
-          <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C]/88 px-4 py-2.5 shadow-[0_18px_45px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:flex-nowrap sm:rounded-full sm:px-5">
-            <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
+        <div className="mx-auto mt-4 flex max-w-[840px] flex-col items-center gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C]/88 px-4 py-2.5 shadow-[0_18px_45px_rgba(0,0,0,0.75)] backdrop-blur-xl md:flex-nowrap md:rounded-full md:px-5">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:gap-x-3">
               <Link
                 href={`/product/${activeFragrance.id}`}
                 className="font-serif text-xl text-[#F7F3EB] transition-colors hover:text-[#F3E2B3] sm:text-2xl"
               >
                 {activeFragrance.name}
               </Link>
-              <span className="text-[#D4AF37]/40">•</span>
+              <span className="hidden text-[#D4AF37]/40 md:inline">•</span>
               <div className="tabular-nums flex items-baseline gap-2 whitespace-nowrap">
                 <span className="text-xs text-[#9E968A] line-through">
                   {formatINR(activePriceAnchor.mrp)}
@@ -687,7 +687,7 @@ export function FragranceVaultHero() {
               </div>
             </div>
 
-            <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
+            <div className="flex w-full items-center justify-between gap-2.5 md:w-auto md:justify-end">
               <div
                 role="group"
                 aria-label="Select bottle size"
@@ -700,7 +700,7 @@ export function FragranceVaultHero() {
                       key={sizeOption}
                       type="button"
                       onClick={() => setSelectedSize(sizeOption)}
-                      className={`tabular-nums rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                      className={`tabular-nums min-h-[34px] rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
                         active
                           ? "bg-[#D4AF37] text-[#070708]"
                           : "text-[#9E968A] hover:text-[#F7F3EB]"
@@ -717,7 +717,7 @@ export function FragranceVaultHero() {
                   href={`/product/${activeFragrance.id}`}
                   aria-label={`View full details for ${activeFragrance.name}`}
                   title={activeFragrance.name}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#141210] text-[#F3E2B3] transition-colors hover:border-[#D4AF37]"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(212,175,55,0.28)] bg-[#141210] text-[#F3E2B3] transition-colors hover:border-[#D4AF37] sm:h-10 sm:w-10"
                 >
                   <Images className="h-3.5 w-3.5" />
                 </Link>
@@ -743,7 +743,7 @@ export function FragranceVaultHero() {
                         activeBottleStageRef.current ?? addButtonRef.current,
                     })
                   }
-                  className="gold-button inline-flex h-10 items-center gap-2 rounded-full px-5 text-[11px] font-semibold uppercase tracking-[0.16em]"
+                  className="gold-button inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full px-5 text-[11px] font-semibold uppercase tracking-[0.16em] sm:h-10 sm:min-h-[40px]"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
                   ADD TO BAG

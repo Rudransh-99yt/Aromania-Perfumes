@@ -115,7 +115,7 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
                 sourceEl: cardMediaRef.current ?? addBtnRef.current,
               })
             }
-            className="gold-button inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+            className="gold-button inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
           >
             <ShoppingBag className="h-3 w-3" />
             ADD TO BAG

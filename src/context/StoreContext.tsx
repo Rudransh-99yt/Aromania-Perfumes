@@ -51,6 +51,31 @@ export interface ToastNotice {
   message: string;
 }
 
+function isValidStoredCartItem(raw: unknown): raw is CartItem {
+  if (!raw || typeof raw !== "object") return false;
+  const item = raw as Partial<CartItem>;
+  if (typeof item.key !== "string" || typeof item.qty !== "number") return false;
+  if (item.kind === "duo") {
+    return (
+      (item.size === "duo" || item.size === "trio" || item.size === "vault6") &&
+      Array.isArray(item.duoSelection) &&
+      item.duoSelection.every(
+        (id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(FRAGRANCE_MAP, id)
+      )
+    );
+  }
+  return (
+    item.kind === "single" &&
+    typeof item.id === "string" &&
+    Object.prototype.hasOwnProperty.call(FRAGRANCE_MAP, item.id) &&
+    (item.size === "50ml" || item.size === "10ml")
+  );
+}
+
+function isValidCartArray(val: unknown): val is CartItem[] {
+  return Array.isArray(val) && val.every(isValidStoredCartItem);
+}
+
 interface AddToBagFlightInput {
   item:
     | { kind: "single"; id: FragranceId; size: BottleSize; qty?: number }
@@ -180,7 +205,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       readLocalValue<CartItem[]>(
         STORE_CONFIG.storageKeys.cart,
         EMPTY_CART,
-        Array.isArray
+        isValidCartArray
       ),
     () => EMPTY_CART
   );
@@ -457,19 +482,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         );
 
     writeLocalValue(STORE_CONFIG.storageKeys.cart, next);
-  }, []);
+
+    const hasRemaining50ml = next.some(
+      (i) => i.kind === "single" && i.size === "50ml"
+    );
+    if (!hasRemaining50ml && appliedCouponCode?.startsWith(STORE_CONFIG.coupons.cashbackPrefix)) {
+      setAppliedCouponCode(null);
+    }
+  }, [appliedCouponCode]);
 
   const removeItem = useCallback((key: string) => {
     const prev = readLocalValue<CartItem[]>(
       STORE_CONFIG.storageKeys.cart,
       EMPTY_CART,
-      Array.isArray
+      isValidCartArray
     );
-    writeLocalValue(
-      STORE_CONFIG.storageKeys.cart,
-      prev.filter((item) => item.key !== key)
+    const next = prev.filter((item) => item.key !== key);
+    writeLocalValue(STORE_CONFIG.storageKeys.cart, next);
+
+    if (next.length === 0) {
+      setAppliedCouponCode(null);
+      return;
+    }
+    const hasRemaining50ml = next.some(
+      (i) => i.kind === "single" && i.size === "50ml"
     );
-  }, []);
+    if (!hasRemaining50ml && appliedCouponCode?.startsWith(STORE_CONFIG.coupons.cashbackPrefix)) {
+      setAppliedCouponCode(null);
+    }
+  }, [appliedCouponCode]);
 
   const clearCart = useCallback(() => {
     writeLocalValue(STORE_CONFIG.storageKeys.cart, EMPTY_CART);
@@ -517,7 +558,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         EMPTY_VOUCHERS,
         Array.isArray
       );
-      if (!prev.some((v) => v.code === code)) {
+      if (!prev.some((v) => v.code.toUpperCase() === code)) {
         writeLocalValue(STORE_CONFIG.storageKeys.vouchers, [voucher, ...prev]);
       }
       return voucher;

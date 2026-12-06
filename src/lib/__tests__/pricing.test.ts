@@ -260,4 +260,63 @@ describe("AROMANIA pricing & cashback engine", () => {
       discountText: "46% off",
     });
   });
+
+  it("handles empty carts, shipping threshold boundary (₹598 vs ₹599), and case-insensitive used CB258 codes", () => {
+    const emptyTotals = calculateOrderTotals({
+      items: [],
+      couponCode: "AROMANIA10",
+      paymentMethod: "cod",
+    });
+    expect(emptyTotals.subtotal).toBe(0);
+    expect(emptyTotals.promoDiscount).toBe(0);
+    expect(emptyTotals.shippingFee).toBe(0);
+    expect(emptyTotals.codFee).toBe(0);
+    expect(emptyTotals.total).toBe(0);
+
+    // Trio (369) + 2x 10ml (258) = ₹627 (>= 599 -> free), whereas 2x 10ml (258) + 1x 50ml (349) = 607,
+    // and Trio without 50ml still blocks CB258-* voucher
+    const trioNo50: CartItem[] = [
+      {
+        key: makeDuoItemKey(["white-oud", "black-aura", "floral-bloom"], "trio"),
+        kind: "duo",
+        id: "discovery-trio",
+        size: "trio",
+        qty: 1,
+        duoSelection: ["white-oud", "black-aura", "floral-bloom"],
+      },
+      {
+        key: makeSingleItemKey("fresh-breeze", "10ml"),
+        kind: "single",
+        id: "fresh-breeze",
+        size: "10ml",
+        qty: 2,
+      },
+    ];
+    const no50Check = calculateOrderTotals({
+      items: trioNo50,
+      couponCode: "CB258-88ZZ",
+      paymentMethod: "upi",
+    });
+    expect(no50Check.appliedCouponCode).toBeNull();
+    expect(no50Check.couponError).toContain("50ml");
+
+    // Case-insensitive usedVoucherCodes check
+    const with50: CartItem[] = [
+      {
+        key: makeSingleItemKey("white-oud", "50ml"),
+        kind: "single",
+        id: "white-oud",
+        size: "50ml",
+        qty: 1,
+      },
+    ];
+    const lowercaseUsed = calculateOrderTotals({
+      items: with50,
+      couponCode: "CB258-AA11",
+      usedVoucherCodes: ["cb258-aa11"],
+    });
+    expect(lowercaseUsed.appliedCouponCode).toBeNull();
+    expect(lowercaseUsed.couponError).toContain("already been redeemed");
+    expect(Number.isInteger(lowercaseUsed.total)).toBe(true);
+  });
 });

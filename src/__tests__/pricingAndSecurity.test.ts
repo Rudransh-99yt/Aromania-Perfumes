@@ -5,7 +5,6 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { FRAGRANCES, STORE_CONFIG } from "@/config/storeConfig";
 import {
-  resolveCampaignSlides,
   resolveHeroCarouselSlides,
   resolveShoppableReels,
 } from "@/lib/resolveMedia";
@@ -24,7 +23,6 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
       const pathsToCheck = [
         sku.heroImage,
         sku.notesImage,
-        sku.boxImage,
         sku.lifestyleImage,
         ...sku.gallery.map((g) => g.src),
       ];
@@ -32,12 +30,6 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
         const full = path.join(publicDir, rel.replace(/^\//, ""));
         expect(fs.existsSync(full), `Missing asset: ${rel}`).toBe(true);
       }
-    }
-
-    const campaigns = resolveCampaignSlides();
-    for (const slide of campaigns) {
-      const full = path.join(publicDir, slide.imageSrc.replace(/^\//, ""));
-      expect(fs.existsSync(full), `Missing campaign asset: ${slide.imageSrc}`).toBe(true);
     }
 
     const heroSlides = resolveHeroCarouselSlides();
@@ -61,7 +53,7 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
       ).toBe(true);
     }
 
-    const reels = resolveShoppableReels(campaigns);
+    const reels = resolveShoppableReels();
     for (const reel of reels) {
       const full = path.join(publicDir, reel.posterImage.replace(/^\//, ""));
       expect(fs.existsSync(full), `Missing reel poster: ${reel.posterImage}`).toBe(true);
@@ -367,6 +359,16 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
     );
     expect(lockedRes.status).toBe(429);
 
+    // Calling /api/otp/send while locked must NOT clear lockout (429)
+    const resendWhileLocked = await sendOtp(
+      new Request("http://localhost:3000/api/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: testMobile, email: "otp@gmail.com" }),
+      })
+    );
+    expect(resendWhileLocked.status).toBe(429);
+
     // Pincode fallback works cleanly when upstream times out
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
@@ -380,5 +382,123 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
     expect(pinJson.city).toBe("Bengaluru");
     expect(pinJson.isMetro).toBe(true);
     fetchSpy.mockRestore();
+  });
+
+  it("handles Demo Mode missing env keys, isolates cross-buyer idempotency keys, and rejects malformed JSON types with 400", async () => {
+    const { POST: createOrder } = await import("@/app/api/orders/create/route");
+    const { POST: sendOtp } = await import("@/app/api/otp/send/route");
+    const { POST: verifyOtp } = await import("@/app/api/otp/verify/route");
+    const { POST: verifyPayment } = await import("@/app/api/payments/verify/route");
+    const { POST: razorpayWebhook } = await import("@/app/api/webhooks/razorpay/route");
+    const { GET: lookupPin } = await import("@/app/api/pincode/[pin]/route");
+
+    // 1. Missing env keys never crash or 500
+    delete process.env.RAZORPAY_KEY_SECRET;
+    delete process.env.RAZORPAY_WEBHOOK_SECRET;
+
+    const demoPayRes = await verifyPayment(
+      new Request("http://localhost:3000/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          demoMode: true,
+          serverOrderId: "order_demo_12345",
+          razorpay_payment_id: "pay_demo_12345",
+        }),
+      })
+    );
+    expect(demoPayRes.status).toBe(200);
+
+    const noSecretWebhookRes = await razorpayWebhook(
+      new Request("http://localhost:3000/api/webhooks/razorpay", {
+        method: "POST",
+        body: "{}",
+      })
+    );
+    expect(noSecretWebhookRes.status).toBe(503);
+
+    // 2. PIN 110001 and 751001 resolve cleanly in offline fallback
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("Offline"));
+    const pin110Res = await lookupPin(
+      new NextRequest("http://localhost:3000/api/pincode/110001"),
+      { params: Promise.resolve({ pin: "110001" }) }
+    );
+    const pin110Json = await pin110Res.json();
+    expect(pin110Res.status).toBe(200);
+    expect(pin110Json.city).toBe("New Delhi");
+
+    const pin751Res = await lookupPin(
+      new NextRequest("http://localhost:3000/api/pincode/751001"),
+      { params: Promise.resolve({ pin: "751001" }) }
+    );
+    expect(pin751Res.status).toBe(200);
+    fetchSpy.mockRestore();
+
+    // 3. Malformed JSON primitives & type confusion return 400 (never 500)
+    for (const [handler, body] of [
+      [createOrder, "null"],
+      [createOrder, JSON.stringify({ items: [null], shipping: { mobile: 9876543210 } })],
+      [sendOtp, JSON.stringify({ mobile: 9876543210 })],
+      [verifyOtp, JSON.stringify({ mobile: 9876543210, otp: 1234 })],
+      [verifyPayment, "null"],
+    ] as const) {
+      const r = await handler(
+        new Request("http://localhost:3000/api/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+        })
+      );
+      expect(r.status).toBe(400);
+    }
+
+    // 4. Cross-buyer idempotency key collision never leaks first buyer's order/PII
+    const sharedKey = "idem-shared-key-test";
+    const buyerA = await createOrder(
+      new Request("http://localhost:3000/api/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idempotencyKey: sharedKey,
+          items: [{ id: "white-oud", size: "50ml", qty: 1 }],
+          shipping: {
+            fullName: "Buyer Alpha",
+            mobile: "9876543210",
+            email: "alpha@gmail.com",
+            pin: "400050",
+            city: "Mumbai",
+            state: "Maharashtra",
+            address: "Alpha Street 101",
+          },
+        }),
+      })
+    );
+    const buyerB = await createOrder(
+      new Request("http://localhost:3000/api/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idempotencyKey: sharedKey,
+          items: [{ id: "white-oud", size: "50ml", qty: 1 }],
+          shipping: {
+            fullName: "Buyer Beta",
+            mobile: "9876543211",
+            email: "beta@gmail.com",
+            pin: "110001",
+            city: "New Delhi",
+            state: "Delhi",
+            address: "Beta Road 202",
+          },
+        }),
+      })
+    );
+    const jsonA = await buyerA.json();
+    const jsonB = await buyerB.json();
+    expect(buyerA.status).toBe(200);
+    expect(buyerB.status).toBe(200);
+    expect(jsonA.orderId).not.toBe(jsonB.orderId);
+    expect(jsonB.shipping.fullName).toBe("Buyer Beta");
   });
 });
