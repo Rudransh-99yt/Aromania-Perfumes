@@ -200,7 +200,9 @@ export function ProductLightbox({
             src={currentSlide.src}
             alt={`${fragranceName} — ${currentSlide.label}`}
             fill
-            priority
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
             sizes="(max-width: 768px) 95vw, 720px"
             style={{
               transformOrigin: `${panOrigin.x}% ${panOrigin.y}%`,
@@ -247,6 +249,8 @@ export function ProductLightbox({
                   src={slide.src}
                   alt={slide.label}
                   fill
+                  loading="lazy"
+                  decoding="async"
                   sizes="64px"
                   className="scale-[1.1] object-cover"
                 />

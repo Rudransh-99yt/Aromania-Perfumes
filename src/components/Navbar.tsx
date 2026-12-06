@@ -126,7 +126,8 @@ export function Navbar({ backHref, backLabel }: NavbarProps) {
                 alt="AROMANIA Lotus-A monogram"
                 width={40}
                 height={40}
-                priority
+                loading="eager"
+                decoding="async"
                 className="h-9 w-9 shrink-0 object-contain transition-[filter] duration-200 group-hover:brightness-110 md:h-10 md:w-10"
               />
               <span className="flex flex-col leading-none">

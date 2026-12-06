@@ -58,7 +58,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Nutmeg, cardamom, aged agarwood, and Haitian vetiver built to linger past midnight.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-1-black-aura.png",
+        "/images/campaigns/hero-1-black-aura.webp",
         FRAGRANCE_MAP["black-aura"].lifestyleImage,
       ]),
       crestTopText: "UP TO",
@@ -75,7 +75,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Dewy peony, mandarin orange, Damask rose, and creamy sandalwood.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-2-floral-bloom.png",
+        "/images/campaigns/hero-2-floral-bloom.webp",
         FRAGRANCE_MAP["floral-bloom"].lifestyleImage,
       ]),
       crestTopText: "UP TO",
@@ -92,7 +92,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Chilled grapefruit zest, crushed mint, white jasmine, and crisp cedarwood.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-3-fresh-breeze.png",
+        "/images/campaigns/hero-3-fresh-breeze.webp",
         FRAGRANCE_MAP["fresh-breeze"].lifestyleImage,
       ]),
       crestTopText: "UP TO",
@@ -109,7 +109,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Dark roasted coffee beans, spiced cinnamon, praline, and Madagascar vanilla.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-4-vanilla-coffee.png",
+        "/images/campaigns/hero-4-vanilla-coffee.webp",
         FRAGRANCE_MAP["vanilla-coffee"].lifestyleImage,
       ]),
       crestTopText: "UP TO",
@@ -126,7 +126,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Luminous saffron, spun ambergris, Virginia cedar, and warm cashmeran.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-5-silky-smooth.png",
+        "/images/campaigns/hero-5-silky-smooth.webp",
         FRAGRANCE_MAP["silky-smooth"].lifestyleImage,
       ]),
       crestTopText: "UP TO",
@@ -143,7 +143,7 @@ export function resolveHeroCarouselSlides(): HeroCarouselSlide[] {
       caption:
         "Bright artemisia citrus, sweet tobacco, golden amber, and noble oud.",
       primaryImageSrc: firstExisting([
-        "/images/campaigns/hero-6-white-oud.png",
+        "/images/campaigns/hero-6-white-oud.webp",
         FRAGRANCE_MAP["white-oud"].lifestyleImage,
       ]),
       crestTopText: "UP TO",

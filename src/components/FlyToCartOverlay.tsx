@@ -145,6 +145,8 @@ function ParabolicFlaconFlight({
           src={flight.imageSrc}
           alt={flight.scentLabel}
           fill
+          loading="eager"
+          decoding="async"
           sizes="84px"
           className="scale-[1.08] object-cover object-center"
         />

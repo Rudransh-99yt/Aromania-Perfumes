@@ -20,9 +20,12 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
   const shouldReduceMotion = useReducedMotion();
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
+  const prefetchedSlidesRef = useRef<Set<string>>(new Set());
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [slideOneReady, setSlideOneReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [isTabVisible, setIsTabVisible] = useState(true);
@@ -42,11 +45,49 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
       observer.observe(sectionRef.current);
     }
 
+    const readyTimers: number[] = [];
+    if (heroImgRef.current?.complete && heroImgRef.current.naturalWidth > 0) {
+      readyTimers.push(window.setTimeout(() => setSlideOneReady(true), 0));
+    }
+    readyTimers.push(window.setTimeout(() => setSlideOneReady(true), 400));
+
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      readyTimers.forEach((id) => window.clearTimeout(id));
       observer?.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (!slideOneReady || slides.length <= 1) return;
+
+    let cancelled = false;
+    const queue = slides.slice(1).map((s) => s.primaryImageSrc);
+
+    const prefetchSequentially = async () => {
+      for (const src of queue) {
+        if (cancelled) return;
+        if (prefetchedSlidesRef.current.has(src)) continue;
+
+        await new Promise<void>((resolve) => {
+          const img = new window.Image();
+          img.decoding = "async";
+          img.onload = () => {
+            prefetchedSlidesRef.current.add(src);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = src;
+        });
+      }
+    };
+
+    void prefetchSequentially();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slideOneReady, slides]);
 
   const canAutoPlay =
     !paused && !shouldReduceMotion && isInView && isTabVisible && slides.length > 1;
@@ -142,11 +183,19 @@ export function EditorialOpeningHero({ slides }: EditorialOpeningHeroProps) {
             className="absolute inset-y-0 left-0 w-full will-change-transform md:w-[58%] md:[mask-image:linear-gradient(to_right,black_64%,rgba(0,0,0,0.68)_82%,transparent_100%)]"
           >
             <Image
+              ref={activeIndex === 0 ? heroImgRef : undefined}
               src={activeSlide.primaryImageSrc}
               alt={`${activeSlide.title} featuring ${activeSlide.secondaryLabel}`}
               fill
-              priority={activeIndex === 0}
+              loading="eager"
+              fetchPriority={activeIndex === 0 ? "high" : "auto"}
+              decoding={activeIndex === 0 ? "sync" : "async"}
               sizes="(max-width: 768px) 100vw, 60vw"
+              onLoad={() => {
+                if (activeIndex === 0) {
+                  setSlideOneReady(true);
+                }
+              }}
               className="h-full w-full object-cover object-[50%_15%] md:object-[50%_18%]"
             />
           </motion.div>

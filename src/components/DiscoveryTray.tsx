@@ -282,6 +282,8 @@ export function DiscoveryTray() {
                 src={STORE_CONFIG.assets.testersBanner}
                 alt="AROMANIA 10ml Extrait discovery spray vials"
                 fill
+                loading="lazy"
+                decoding="async"
                 sizes="(max-width: 1024px) 384px, 420px"
                 className={`scale-[1.03] object-cover transition-all duration-700 [mask-image:radial-gradient(ellipse_at_center,black_54%,transparent_98%)] ${
                   isComplete

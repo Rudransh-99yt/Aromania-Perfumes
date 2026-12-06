@@ -538,6 +538,8 @@ function CheckoutModalBody({
                     alt="AROMANIA — Essence of Elegance"
                     width={150}
                     height={88}
+                    loading="lazy"
+                    decoding="async"
                     className="h-9 w-auto shrink-0 object-contain sm:h-10"
                   />
                   <span className="hidden h-7 w-px bg-[rgba(212,175,55,0.22)] sm:inline-block" />

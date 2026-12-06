@@ -37,7 +37,7 @@ export const metadata: Metadata = {
       "25% Oil Concentration • Up to 12-hour longevity. Discover six luxury Extraits and our 10ml Discovery Tray.",
     images: [
       {
-        url: "/images/campaigns/hero-1-black-aura.png",
+        url: "/images/campaigns/og-preview.jpg",
         width: 896,
         height: 1200,
         alt: "AROMANIA — Essence of Elegance Extrait de Parfum",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     title: "AROMANIA — Essence of Elegance | 25% Extrait de Parfum",
     description:
       "25% Oil Concentration • Up to 12-hour longevity. Built for Indian weather.",
-    images: ["/images/campaigns/hero-1-black-aura.png"],
+    images: ["/images/campaigns/og-preview.jpg"],
   },
 };
 
@@ -70,6 +70,15 @@ export default function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${jakarta.variable} dark`}
     >
+      <head>
+        <link
+          rel="preload"
+          as="image"
+          href="/images/campaigns/hero-1-black-aura.webp"
+          type="image/webp"
+          fetchPriority="high"
+        />
+      </head>
       <body className="min-h-screen bg-[#070708] text-[#F7F3EB] antialiased selection:bg-[#D4AF37]/30 selection:text-[#F3E2B3]">
         <StoreProvider>
           {children}

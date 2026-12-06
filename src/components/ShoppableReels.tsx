@@ -42,6 +42,7 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
           loop
           muted={muted}
           playsInline
+          preload="none"
           className="h-full w-full object-cover"
         />
       ) : (
@@ -50,6 +51,8 @@ function ReelCard({ reel }: { reel: ResolvedShoppableReel }) {
             src={reel.posterImage}
             alt={reel.title}
             fill
+            loading="lazy"
+            decoding="async"
             sizes="258px"
             className="scale-[1.11] object-cover transition-transform duration-700 group-hover:scale-[1.15]"
           />

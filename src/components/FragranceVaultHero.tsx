@@ -69,7 +69,10 @@ export function FragranceVaultHero() {
     cycleId: number;
     fragranceId: FragranceId;
   } | null>(null);
+  const [vaultNearViewport, setVaultNearViewport] = useState(false);
 
+  const vaultSectionRef = useRef<HTMLElement | null>(null);
+  const prefetchedBottlesRef = useRef<Set<string>>(new Set());
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const activeBottleStageRef = useRef<HTMLDivElement | null>(null);
   const mistCanvasRef = useRef<SpritzMistCanvasHandle | null>(null);
@@ -92,6 +95,68 @@ export function FragranceVaultHero() {
   const inspectedFragrance = notesOpenFor
     ? FRAGRANCES.find((f) => f.id === notesOpenFor) ?? null
     : null;
+
+  const prefetchBottleImage = (src: string) => {
+    if (typeof window === "undefined") return;
+    if (prefetchedBottlesRef.current.has(src)) return;
+    prefetchedBottlesRef.current.add(src);
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = src;
+  };
+
+  useEffect(() => {
+    const el = vaultSectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      const timer = window.setTimeout(() => setVaultNearViewport(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVaultNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px", threshold: 0.01 }
+    );
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!vaultNearViewport) return;
+
+    let cancelled = false;
+    const idleRun = () => {
+      if (cancelled) return;
+      for (const sku of FRAGRANCES) {
+        if (sku.id === activeFragrance.id) continue;
+        prefetchBottleImage(sku.heroImage);
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(idleRun, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+
+    const timer = window.setTimeout(idleRun, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [vaultNearViewport, activeFragrance.id]);
 
   useEffect(() => {
     return () => {
@@ -179,6 +244,7 @@ export function FragranceVaultHero() {
 
   return (
     <section
+      ref={vaultSectionRef}
       id="vault"
       className="relative scroll-mt-24 overflow-x-clip border-b border-[rgba(212,175,55,0.16)] bg-[#070708] pb-8 pt-6 sm:pb-11 sm:pt-8"
     >
@@ -444,6 +510,8 @@ export function FragranceVaultHero() {
                 <div
                   key={fragrance.id}
                   ref={isFocused ? activeBottleStageRef : undefined}
+                  onMouseEnter={() => prefetchBottleImage(fragrance.heroImage)}
+                  onFocus={() => prefetchBottleImage(fragrance.heroImage)}
                   style={{
                     transform: `translate3d(${translateXPercent}%, 0, 0) scale(${
                       isFocused ? 1.1 : absOffset === 1 ? 0.74 : 0.6
@@ -471,7 +539,8 @@ export function FragranceVaultHero() {
                   <LuxuryBottle
                     fragrance={fragrance}
                     isActive={isFocused}
-                    priority={idx === 0}
+                    loading={isFocused && vaultNearViewport ? "eager" : "lazy"}
+                    decoding={isFocused ? "sync" : "async"}
                     spritzBurstId={
                       spritzState?.fragranceId === fragrance.id
                         ? spritzState.cycleId

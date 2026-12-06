@@ -106,6 +106,8 @@ export function GiftNoteSelector() {
                   width={56}
                   height={56}
                   aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
                   className="pointer-events-none absolute -bottom-1 right-2 h-14 w-14 object-contain opacity-[0.1]"
                 />
                 {/* Foil hairline inner border */}
@@ -116,6 +118,8 @@ export function GiftNoteSelector() {
                       alt="AROMANIA — Essence of Elegance"
                       width={124}
                       height={72}
+                      loading="lazy"
+                      decoding="async"
                       className="h-10 w-auto object-contain opacity-95"
                     />
                   </div>

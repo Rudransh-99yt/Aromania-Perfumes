@@ -466,6 +466,8 @@ export function BagDrawer() {
                 src={signatureQuickScent.heroImage}
                 alt={signatureQuickScent.name}
                 fill
+                loading="lazy"
+                decoding="async"
                 sizes="48px"
                 className="scale-[1.1] object-cover"
               />
@@ -757,6 +759,8 @@ export function BagDrawer() {
                                   src={scent.heroImage}
                                   alt={scent.name}
                                   fill
+                                  loading="lazy"
+                                  decoding="async"
                                   sizes="40px"
                                   className="scale-[1.1] object-cover"
                                 />

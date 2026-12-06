@@ -89,6 +89,8 @@ function FinderMatchCard({
               src={fragrance.heroImage}
               alt={`${fragrance.name} bottle`}
               fill
+              loading="lazy"
+              decoding="async"
               sizes="(max-width: 640px) 84px, 112px"
               className="scale-[1.11] object-cover object-center transition-transform duration-500 hover:scale-[1.15]"
             />

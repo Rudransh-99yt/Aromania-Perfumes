@@ -136,7 +136,9 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     src={currentSlide.src}
                     alt={`${fragrance.name} — ${currentSlide.label}`}
                     fill
-                    priority
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="sync"
                     sizes="(max-width: 1024px) 100vw, 540px"
                     className="scale-[1.11] object-cover transition-transform duration-500 group-hover:scale-[1.14] will-change-transform"
                   />
@@ -187,6 +189,8 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                         src={slide.src}
                         alt={slide.label}
                         fill
+                        loading="lazy"
+                        decoding="async"
                         sizes="90px"
                         className="scale-[1.11] object-cover"
                       />

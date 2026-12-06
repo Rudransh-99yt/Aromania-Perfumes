@@ -81,6 +81,8 @@ export function CartItemThumbnail({ item }: CartItemThumbnailProps) {
         src={scent.heroImage}
         alt={`${scent.name} 50ml Extrait de Parfum`}
         fill
+        loading="lazy"
+        decoding="async"
         sizes="48px"
         className="scale-[1.11] object-cover object-center"
       />

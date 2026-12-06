@@ -34,6 +34,8 @@ export function Footer() {
                   alt="AROMANIA — Essence of Elegance"
                   width={220}
                   height={128}
+                  loading="lazy"
+                  decoding="async"
                   className="h-14 w-auto shrink-0 object-contain"
                 />
               </div>

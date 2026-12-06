@@ -8,7 +8,8 @@ import { FragranceSKU } from "@/config/storeConfig";
 interface LuxuryBottleProps {
   fragrance: FragranceSKU;
   isActive?: boolean;
-  priority?: boolean;
+  loading?: "eager" | "lazy";
+  decoding?: "async" | "sync";
   spritzBurstId?: number;
   showCapCue?: boolean;
   nozzleRef?: React.Ref<HTMLSpanElement>;
@@ -19,7 +20,8 @@ interface LuxuryBottleProps {
 export function LuxuryBottle({
   fragrance,
   isActive = true,
-  priority = false,
+  loading = "lazy",
+  decoding = "async",
   spritzBurstId = 0,
   showCapCue = false,
   nozzleRef,
@@ -106,7 +108,8 @@ export function LuxuryBottle({
           src={fragrance.heroImage}
           alt={`${fragrance.name} ${fragrance.concentration} bottle`}
           fill
-          priority={priority}
+          loading={loading}
+          decoding={decoding}
           sizes="(max-width: 768px) 256px, 322px"
           className="scale-[1.11] object-cover object-center"
         />

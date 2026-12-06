@@ -35,12 +35,12 @@ describe("Phase 0 & Phase 4: Asset Integrity, Pricing Math & Backend Security", 
     const heroSlides = resolveHeroCarouselSlides();
     expect(heroSlides).toHaveLength(6);
     expect(heroSlides.map((s) => s.primaryImageSrc)).toEqual([
-      "/images/campaigns/hero-1-black-aura.png",
-      "/images/campaigns/hero-2-floral-bloom.png",
-      "/images/campaigns/hero-3-fresh-breeze.png",
-      "/images/campaigns/hero-4-vanilla-coffee.png",
-      "/images/campaigns/hero-5-silky-smooth.png",
-      "/images/campaigns/hero-6-white-oud.png",
+      "/images/campaigns/hero-1-black-aura.webp",
+      "/images/campaigns/hero-2-floral-bloom.webp",
+      "/images/campaigns/hero-3-fresh-breeze.webp",
+      "/images/campaigns/hero-4-vanilla-coffee.webp",
+      "/images/campaigns/hero-5-silky-smooth.webp",
+      "/images/campaigns/hero-6-white-oud.webp",
     ]);
     for (const heroSlide of heroSlides) {
       const primaryFull = path.join(

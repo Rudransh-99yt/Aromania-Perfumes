@@ -33,6 +33,8 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
           src={fragrance.heroImage}
           alt={`${fragrance.name} Extrait de Parfum bottle`}
           fill
+          loading="lazy"
+          decoding="async"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="scale-[1.11] object-cover opacity-100 transition-opacity duration-500 md:group-hover:opacity-0"
         />
@@ -41,6 +43,8 @@ function CollectionCard({ fragrance }: { fragrance: FragranceSKU }) {
           src={fragrance.notesImage}
           alt={`${fragrance.name} olfactory notes breakdown`}
           fill
+          loading="lazy"
+          decoding="async"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="scale-[1.11] object-cover opacity-0 transition-opacity duration-500 md:group-hover:opacity-100"
         />
