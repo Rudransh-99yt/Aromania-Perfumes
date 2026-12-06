@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildWhatsAppOrderUrl,
   calculateOrderTotals,
   CartItem,
   generateCashbackVoucherCode,
@@ -318,5 +319,75 @@ describe("AROMANIA pricing & cashback engine", () => {
     expect(lowercaseUsed.appliedCouponCode).toBeNull();
     expect(lowercaseUsed.couponError).toContain("already been redeemed");
     expect(Number.isInteger(lowercaseUsed.total)).toBe(true);
+  });
+
+  it("builds official wa.me/916377612481 WhatsApp URLs with and without saved address, voucher, and gift note", () => {
+    const duoPlusBottle: CartItem[] = [
+      {
+        key: makeDuoItemKey(["white-oud", "black-aura"], "duo"),
+        kind: "duo",
+        id: "discovery-duo",
+        size: "duo",
+        qty: 1,
+        duoSelection: ["white-oud", "black-aura"],
+      },
+      {
+        key: makeSingleItemKey("vanilla-coffee", "50ml"),
+        kind: "single",
+        id: "vanilla-coffee",
+        size: "50ml",
+        qty: 1,
+      },
+    ];
+    const totals = calculateOrderTotals({
+      items: duoPlusBottle,
+      couponCode: "CB258-99AA",
+      paymentMethod: "upi",
+    });
+
+    // Without saved address -> prompts customer to reply with address
+    const noAddrUrl = buildWhatsAppOrderUrl({
+      items: duoPlusBottle,
+      totals,
+      giftNote: { enabled: false, recipientName: "", message: "" },
+    });
+    expect(noAddrUrl.startsWith("https://wa.me/916377612481?text=")).toBe(true);
+    const noAddrMsg = decodeURIComponent(noAddrUrl.split("?text=")[1]);
+    expect(noAddrMsg).toContain("*AROMANIA | New Order Request*");
+    expect(noAddrMsg).toContain("1. *2-Tester Discovery Duo* (White Oud + Black Aura) x1: ₹258");
+    expect(noAddrMsg).toContain("2. *Vanilla Coffee* (50ml) x1: ₹349");
+    expect(noAddrMsg).toContain("₹258 Bottle Credit (CB258-99AA): -₹258");
+    expect(noAddrMsg).toContain("*Total Payable: ₹332*");
+    expect(noAddrMsg).toContain(
+      "_I'll share my Name, Delivery Address & PIN below to confirm dispatch._"
+    );
+
+    // With saved address, gift note, payment preference & orderId
+    const fullUrl = buildWhatsAppOrderUrl({
+      items: duoPlusBottle,
+      totals,
+      giftNote: {
+        enabled: true,
+        recipientName: "Riya",
+        message: "Enjoy this signature scent",
+      },
+      paymentMethod: "upi",
+      orderId: "ARM-2026-AB12",
+      delivery: {
+        fullName: "Aarav Kapoor",
+        phone: "9876543210",
+        addressLine: "Flat 402, Silver Crest",
+        city: "Bhubaneswar",
+        state: "Odisha",
+        pincode: "751001",
+      },
+    });
+    expect(fullUrl.startsWith("https://wa.me/916377612481?text=")).toBe(true);
+    expect(fullUrl).not.toContain("%2520"); // never double-encoded
+    const fullMsg = decodeURIComponent(fullUrl.split("?text=")[1]);
+    expect(fullMsg).toContain("Order Ref: *ARM-2026-AB12*");
+    expect(fullMsg).toContain("To: Riya");
+    expect(fullMsg).toContain("Aarav Kapoor | 9876543210");
+    expect(fullMsg).toContain("Flat 402, Silver Crest, Bhubaneswar, Odisha - 751001");
   });
 });

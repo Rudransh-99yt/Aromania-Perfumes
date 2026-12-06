@@ -7,6 +7,7 @@ import {
   QUIZ_VIBES,
   recommendFragrances,
   SCENT_REVIEWS,
+  STORE_CONFIG,
   TRAY_PACK_SPECS,
 } from "@/config/storeConfig";
 import {
@@ -79,9 +80,13 @@ describe("AROMANIA catalog, quiz, card detection, and brand invariants", () => {
       expect(text).not.toMatch(/notes graphic/i);
       expect(text).not.toMatch(/atelier page/i);
       expect(text).not.toMatch(/client whatsapp placeholder/i);
+      expect(text).not.toMatch(/919876543210/);
       expect(text).not.toMatch(/\bcraftsmanship\b/i);
       expect(text).not.toMatch(/Upload Studio Photos/i);
     }
+
+    expect(STORE_CONFIG.brand.whatsappNumber).toBe("916377612481");
+    expect(STORE_CONFIG.brand.whatsappDisplay).toBe("+91 63776 12481");
 
     expect(TRAY_PACK_SPECS.duo.savingsLabel).toMatch(/100% Cashback/i);
     expect(TRAY_PACK_SPECS.trio.savingsLabel).not.toMatch(/100% Cashback/i);

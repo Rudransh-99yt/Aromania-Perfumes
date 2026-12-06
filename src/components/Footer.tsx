@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { Instagram, X } from "lucide-react";
+import { Instagram, MessageCircle, X } from "lucide-react";
 import { STORE_CONFIG } from "@/config/storeConfig";
 import { LEGAL_POLICIES, PolicyKey } from "@/config/legalPolicies";
 
@@ -44,16 +44,27 @@ export function Footer() {
               </p>
             </div>
 
-            <div className="flex flex-col items-start gap-3 md:items-end">
-              <a
-                href={STORE_CONFIG.brand.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C] px-4 py-2 text-xs text-[#F3E2B3] transition-colors hover:border-[#D4AF37]"
-              >
-                <Instagram className="h-3.5 w-3.5 text-[#D4AF37]" />
-                {STORE_CONFIG.brand.instagramHandle}
-              </a>
+            <div className="flex flex-col items-start gap-2.5 md:items-end">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={`https://wa.me/${STORE_CONFIG.brand.whatsappNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[rgba(212,175,55,0.3)] bg-[#0E0D0C] px-4 py-2 text-xs text-[#F3E2B3] transition-colors hover:border-[#D4AF37]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  <span>WhatsApp: {STORE_CONFIG.brand.whatsappDisplay}</span>
+                </a>
+                <a
+                  href={STORE_CONFIG.brand.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C] px-4 py-2 text-xs text-[#F3E2B3] transition-colors hover:border-[#D4AF37]"
+                >
+                  <Instagram className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  {STORE_CONFIG.brand.instagramHandle}
+                </a>
+              </div>
               <p className="text-[11px] text-[#9E968A]">
                 Concierge: {STORE_CONFIG.brand.supportEmail}
               </p>

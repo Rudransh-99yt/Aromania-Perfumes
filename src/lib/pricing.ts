@@ -50,6 +50,8 @@ export interface CouponValidationResult {
 }
 
 export interface OrderTotals {
+  mrpSubtotal: number;
+  directDiscount: number;
   subtotal: number;
   promoDiscount: number;
   upiDiscount: number;
@@ -280,6 +282,7 @@ export function calculateOrderTotals(params: {
     usedVoucherCodes = [],
   } = params;
 
+  let mrpSubtotal = 0;
   let subtotal = 0;
   let itemCount = 0;
   let has50ml = false;
@@ -288,6 +291,8 @@ export function calculateOrderTotals(params: {
   for (const item of items) {
     const qty = clampQty(item.qty);
     const unitPrice = getUnitPrice(item);
+    const unitAnchor = getUnitPriceAnchor(item);
+    mrpSubtotal += unitAnchor.mrp * qty;
     subtotal += unitPrice * qty;
     itemCount += qty;
 
@@ -348,7 +353,11 @@ export function calculateOrderTotals(params: {
     STORE_CONFIG.shipping.freeAbove - subtotal
   );
 
+  const directDiscount = Math.max(0, mrpSubtotal - subtotal);
+
   return {
+    mrpSubtotal,
+    directDiscount,
     subtotal,
     promoDiscount,
     upiDiscount,
@@ -367,78 +376,108 @@ export function calculateOrderTotals(params: {
   };
 }
 
-/** Builds a penny-accurate WhatsApp concierge order summary shared by BagDrawer and CheckoutModal. */
+/** Builds a clean, WhatsApp-formatted order summary shared by BagDrawer and CheckoutModal. */
 export function buildWhatsAppOrderUrl(params: {
   items: CartItem[];
   totals: OrderTotals;
   giftNote: GiftNotePayload;
   paymentMethod?: PaymentMethod;
+  orderId?: string | null;
   delivery?: {
     fullName?: string;
+    phone?: string;
     mobile?: string;
+    addressLine?: string;
     address?: string;
     city?: string;
     state?: string;
+    pincode?: string;
     pin?: string;
-  };
+  } | null;
 }): string {
-  const { items, totals, giftNote, paymentMethod, delivery } = params;
+  const { items, totals, giftNote, paymentMethod, orderId, delivery } = params;
 
-  const lines = items.map((item) => {
+  const itemLines = items.map((item, idx) => {
     const qty = clampQty(item.qty);
     const lineTotal = formatINR(getUnitPrice(item) * qty);
     if (item.kind === "duo") {
       const spec = getTrayPackSpec(item.size);
-      return `- ${spec.cartTitle} (${formatTraySelectionNames(item.duoSelection)}) x${qty} = ${lineTotal}`;
+      const chosenScents = formatTraySelectionNames(item.duoSelection);
+      return `${idx + 1}. *${spec.cartTitle}* (${chosenScents}) x${qty}: ${lineTotal}`;
     }
     const scent = FRAGRANCE_MAP[item.id];
-    return `- ${scent.name} (${item.size}) x${qty} = ${lineTotal}`;
+    return `${idx + 1}. *${scent.name}* (${item.size}) x${qty}: ${lineTotal}`;
   });
 
-  const discountLine =
-    totals.promoDiscount > 0 && totals.appliedCouponCode
-      ? `\nCode (${totals.appliedCouponCode}): -${formatINR(totals.promoDiscount)}`
-      : "";
-  const upiLine =
-    totals.upiDiscount > 0
-      ? `\nUPI Privilege (5%): -${formatINR(totals.upiDiscount)}`
-      : "";
-  const shippingLine = `\nShipping: ${
-    totals.shippingFee === 0 ? "Complimentary" : formatINR(totals.shippingFee)
-  }`;
-  const codLine =
-    totals.codFee > 0 ? `\nCOD Handling Fee: +${formatINR(totals.codFee)}` : "";
-  const giftLine =
-    giftNote.enabled &&
-    (giftNote.recipientName.trim() || giftNote.message.trim())
-      ? `\nComplimentary Gift Note:\nTo: ${
-          giftNote.recipientName.trim() || "Recipient"
-        }\nNote: "${giftNote.message.trim()}"`
+  const mrpSavings = totals.directDiscount;
+  const promoLabel =
+    totals.appliedCouponType === "cashback"
+      ? `₹258 Bottle Credit (${totals.appliedCouponCode})`
+      : `Promo (${totals.appliedCouponCode})`;
+
+  const summaryLines = [
+    `Subtotal: ${formatINR(totals.subtotal)}`,
+    ...(mrpSavings > 0 ? [`Catalog Savings: -${formatINR(mrpSavings)}`] : []),
+    ...(totals.promoDiscount > 0 && totals.appliedCouponCode
+      ? [`${promoLabel}: -${formatINR(totals.promoDiscount)}`]
+      : []),
+    ...(totals.upiDiscount > 0
+      ? [`Prepaid UPI (5% Off): -${formatINR(totals.upiDiscount)}`]
+      : []),
+    `Shipping: ${
+      totals.shippingFee === 0 ? "FREE" : formatINR(totals.shippingFee)
+    }`,
+    ...(totals.codFee > 0
+      ? [`COD Handling Fee: +${formatINR(totals.codFee)}`]
+      : []),
+    ...(paymentMethod
+      ? [`Payment Preference: ${paymentMethod.toUpperCase()}`]
+      : []),
+    `*Total Payable: ${formatINR(totals.total)}*`,
+  ];
+
+  const cleanGiftTo = giftNote.recipientName.trim();
+  const cleanGiftMsg = giftNote.message.trim();
+  const giftSection =
+    giftNote.enabled && (cleanGiftTo || cleanGiftMsg)
+      ? `\n\n*Gift Note:*\nTo: ${cleanGiftTo || "Recipient"}\nMessage: "${cleanGiftMsg}"`
       : "";
 
   const cleanName = delivery?.fullName?.trim() || "";
-  const cleanAddress = delivery?.address?.trim() || "";
-  const addressParts = [
-    cleanAddress,
-    delivery?.city?.trim(),
-    delivery?.state?.trim(),
-    delivery?.pin?.trim(),
+  const cleanPhone = (delivery?.phone ?? delivery?.mobile ?? "").trim();
+  const cleanLine = (delivery?.addressLine ?? delivery?.address ?? "").trim();
+  const cleanCity = delivery?.city?.trim() || "";
+  const cleanState = delivery?.state?.trim() || "";
+  const cleanPin = (delivery?.pincode ?? delivery?.pin ?? "").trim();
+
+  const locationLine = [
+    cleanLine,
+    [cleanCity, cleanState].filter(Boolean).join(", "),
+    cleanPin ? `- ${cleanPin}` : "",
   ]
     .filter(Boolean)
-    .join(", ");
-  const deliveryLine =
-    cleanName || addressParts
-      ? `\nDelivery: ${cleanName || "Customer"}${
-          delivery?.mobile?.trim() ? ` (${delivery.mobile.trim()})` : ""
-        }${addressParts ? ` - ${addressParts}` : ""}`
-      : "";
+    .join(", ")
+    .replace(", - ", " - ");
 
-  const methodTag = paymentMethod ? ` (${paymentMethod.toUpperCase()})` : "";
-  const message = `Hello AROMANIA Concierge, I would like to place an order:\n${lines.join(
+  const hasAddress = Boolean(cleanName || cleanPhone || locationLine);
+  const deliverySection = hasAddress
+    ? `\n\n*Delivery Details:*\n${[
+        [cleanName, cleanPhone].filter(Boolean).join(" | "),
+        locationLine,
+      ]
+        .filter(Boolean)
+        .join("\n")}`
+    : `\n\n*Delivery Details:*\n_I'll share my Name, Delivery Address & PIN below to confirm dispatch._`;
+
+  const header = orderId
+    ? `*AROMANIA | New Order Request*\nOrder Ref: *${orderId}*`
+    : `*AROMANIA | New Order Request*`;
+
+  const message = `${header}\n\n*Items:*\n${itemLines.join(
     "\n"
-  )}${discountLine}${upiLine}${shippingLine}${codLine}${giftLine}${deliveryLine}\nTotal Payable${methodTag}: ${formatINR(
-    totals.total
-  )}`;
+  )}\n\n*Summary:*\n${summaryLines.join(
+    "\n"
+  )}${giftSection}${deliverySection}\n\nPlease confirm my order for dispatch.`;
 
   return `https://wa.me/${STORE_CONFIG.brand.whatsappNumber}?text=${encodeURIComponent(
     message

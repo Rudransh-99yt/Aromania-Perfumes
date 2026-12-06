@@ -124,9 +124,10 @@ export const STORE_CONFIG = {
     positioning: "Luxury-inspired Extrait de Parfum",
     concentration: "25% Oil Concentration",
     longevityHighlight: "Up to 12-hour skin longevity",
-    // Replace with live client WhatsApp Business number via NEXT_PUBLIC_WHATSAPP_NUMBER
+    // Official WhatsApp Business concierge number (overridable via NEXT_PUBLIC_WHATSAPP_NUMBER)
     whatsappNumber:
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210",
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "916377612481",
+    whatsappDisplay: "+91 63776 12481",
     supportEmail: "concierge@aromania.in",
     supportHours: "Mon – Sat, 10:00 AM – 7:00 PM IST",
     // Replace with live client studio address before production launch
@@ -172,6 +173,8 @@ export const STORE_CONFIG = {
     vouchers: "aromania_vouchers",
     giftNote: "aromania_gift_note_v1",
     customReviews: "aromania_reviews_v1",
+    addresses: "aromania_addresses_v1",
+    selectedAddressId: "aromania_selected_address_v1",
   },
 } as const;
 

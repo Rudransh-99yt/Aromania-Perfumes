@@ -51,6 +51,38 @@ export interface ToastNotice {
   message: string;
 }
 
+export type AddressLabel = "Home" | "Work" | "Other";
+
+export interface SavedAddress {
+  id: string;
+  label: AddressLabel;
+  fullName: string;
+  phone: string;
+  pincode: string;
+  city: string;
+  state: string;
+  addressLine: string;
+}
+
+function isValidSavedAddress(raw: unknown): raw is SavedAddress {
+  if (!raw || typeof raw !== "object") return false;
+  const addr = raw as Partial<SavedAddress>;
+  return (
+    typeof addr.id === "string" &&
+    (addr.label === "Home" || addr.label === "Work" || addr.label === "Other") &&
+    typeof addr.fullName === "string" &&
+    typeof addr.phone === "string" &&
+    typeof addr.pincode === "string" &&
+    typeof addr.city === "string" &&
+    typeof addr.state === "string" &&
+    typeof addr.addressLine === "string"
+  );
+}
+
+function isValidAddressArray(val: unknown): val is SavedAddress[] {
+  return Array.isArray(val) && val.every(isValidSavedAddress);
+}
+
 function isValidStoredCartItem(raw: unknown): raw is CartItem {
   if (!raw || typeof raw !== "object") return false;
   const item = raw as Partial<CartItem>;
@@ -116,6 +148,7 @@ interface StoreContextValue {
   toast: ToastNotice | null;
   dismissToast: () => void;
   addToBagWithFlight: (input: AddToBagFlightInput) => void;
+  addItemImmediate: (input: AddToBagFlightInput) => void;
   updateItemQty: (key: string, qty: number) => void;
   switchItemSize: (key: string, nextSize: BottleSize) => void;
   removeItem: (key: string) => void;
@@ -125,12 +158,21 @@ interface StoreContextValue {
   issueCashbackVoucher: (orderId: string, preferredCode?: string) => SavedVoucher;
   markVoucherUsed: (code: string) => void;
   computeTotalsForMethod: (method: PaymentMethod) => OrderTotals;
+  savedAddresses: SavedAddress[];
+  selectedAddressId: string | null;
+  selectedAddress: SavedAddress | null;
+  selectAddress: (id: string) => void;
+  upsertSavedAddress: (
+    input: Omit<SavedAddress, "id"> & { id?: string }
+  ) => SavedAddress;
+  deleteSavedAddress: (id: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const EMPTY_CART: CartItem[] = [];
 const EMPTY_VOUCHERS: SavedVoucher[] = [];
+const EMPTY_ADDRESSES: SavedAddress[] = [];
 const EMPTY_GIFT_NOTE: GiftNotePayload = {
   enabled: false,
   recipientName: "",
@@ -230,6 +272,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         (val) => Boolean(val && typeof val === "object")
       ),
     () => EMPTY_GIFT_NOTE
+  );
+
+  const savedAddresses = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      readLocalValue<SavedAddress[]>(
+        STORE_CONFIG.storageKeys.addresses,
+        EMPTY_ADDRESSES,
+        isValidAddressArray
+      ),
+    () => EMPTY_ADDRESSES
+  );
+
+  const storedSelectedAddressId = useSyncExternalStore(
+    subscribeStorage,
+    () =>
+      readLocalValue<string>(
+        STORE_CONFIG.storageKeys.selectedAddressId,
+        "",
+        (val) => typeof val === "string"
+      ),
+    () => ""
   );
 
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(
@@ -440,6 +504,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [commitItemToCart, showToastMessage]
   );
 
+  const addItemImmediate = useCallback(
+    (input: AddToBagFlightInput) => {
+      commitItemToCart(input.item);
+      setBagImpactTick((tick) => tick + 1);
+      showToastMessage(`Added ${input.scentLabel} (${input.sizeLabel}) to Bag`);
+    },
+    [commitItemToCart, showToastMessage]
+  );
+
   const updateItemQty = useCallback((key: string, qty: number) => {
     const nextQty = clampQty(qty);
     const prev = readLocalValue<CartItem[]>(
@@ -581,6 +654,72 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const selectedAddress = useMemo(() => {
+    if (savedAddresses.length === 0) return null;
+    return (
+      savedAddresses.find((a) => a.id === storedSelectedAddressId) ??
+      savedAddresses[0]
+    );
+  }, [savedAddresses, storedSelectedAddressId]);
+
+  const selectedAddressId = selectedAddress?.id ?? null;
+
+  const selectAddress = useCallback((id: string) => {
+    writeLocalValue(STORE_CONFIG.storageKeys.selectedAddressId, id);
+  }, []);
+
+  const upsertSavedAddress = useCallback(
+    (input: Omit<SavedAddress, "id"> & { id?: string }): SavedAddress => {
+      const id =
+        input.id ||
+        (typeof globalThis.crypto?.randomUUID === "function"
+          ? `addr-${globalThis.crypto.randomUUID().slice(0, 8)}`
+          : `addr-${Date.now().toString(36)}`);
+      const nextAddr: SavedAddress = {
+        id,
+        label: input.label,
+        fullName: input.fullName.trim(),
+        phone: input.phone.trim(),
+        pincode: input.pincode.trim(),
+        city: input.city.trim(),
+        state: input.state.trim(),
+        addressLine: input.addressLine.trim(),
+      };
+      const prev = readLocalValue<SavedAddress[]>(
+        STORE_CONFIG.storageKeys.addresses,
+        EMPTY_ADDRESSES,
+        isValidAddressArray
+      );
+      const exists = prev.some((a) => a.id === id);
+      const nextList = exists
+        ? prev.map((a) => (a.id === id ? nextAddr : a))
+        : [nextAddr, ...prev];
+      writeLocalValue(STORE_CONFIG.storageKeys.addresses, nextList);
+      writeLocalValue(STORE_CONFIG.storageKeys.selectedAddressId, id);
+      return nextAddr;
+    },
+    []
+  );
+
+  const deleteSavedAddress = useCallback(
+    (id: string) => {
+      const prev = readLocalValue<SavedAddress[]>(
+        STORE_CONFIG.storageKeys.addresses,
+        EMPTY_ADDRESSES,
+        isValidAddressArray
+      );
+      const nextList = prev.filter((a) => a.id !== id);
+      writeLocalValue(STORE_CONFIG.storageKeys.addresses, nextList);
+      if (storedSelectedAddressId === id) {
+        writeLocalValue(
+          STORE_CONFIG.storageKeys.selectedAddressId,
+          nextList[0]?.id ?? ""
+        );
+      }
+    },
+    [storedSelectedAddressId]
+  );
+
   const value: StoreContextValue = {
     cart,
     isHydrated,
@@ -605,6 +744,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toast,
     dismissToast,
     addToBagWithFlight,
+    addItemImmediate,
     updateItemQty,
     switchItemSize,
     removeItem,
@@ -614,6 +754,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     issueCashbackVoucher,
     markVoucherUsed,
     computeTotalsForMethod,
+    savedAddresses,
+    selectedAddressId,
+    selectedAddress,
+    selectAddress,
+    upsertSavedAddress,
+    deleteSavedAddress,
   };
 
   return (

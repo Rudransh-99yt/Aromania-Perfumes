@@ -118,7 +118,7 @@ export const LEGAL_POLICIES: Record<PolicyKey, PolicyDocument> = {
       },
       {
         heading: "WhatsApp Fragrance Desk",
-        body: `Message +${STORE_CONFIG.brand.whatsappNumber} (${STORE_CONFIG.brand.supportHours}) for scent pairing recommendations, live order status, or bulk gifting inquiries.`,
+        body: `Message ${STORE_CONFIG.brand.whatsappDisplay} (${STORE_CONFIG.brand.supportHours}) for scent pairing recommendations, live order status, or bulk gifting inquiries.`,
       },
       {
         heading: "Instagram",

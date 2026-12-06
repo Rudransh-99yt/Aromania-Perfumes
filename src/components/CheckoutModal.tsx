@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { FRAGRANCE_MAP, STORE_CONFIG } from "@/config/storeConfig";
-import { useStore } from "@/context/StoreContext";
+import { SavedAddress, useStore } from "@/context/StoreContext";
 import {
   buildWhatsAppOrderUrl,
   clampQty,
@@ -48,35 +48,51 @@ interface ConfirmedOrderState {
   demoMode: boolean;
   summaryText: string;
   giftSummary: string | null;
+  whatsappReceiptUrl: string;
 }
 
 const UPI_APPS = ["GPay", "PhonePe", "Paytm", "BHIM"] as const;
 
 export function CheckoutModal() {
+  const { checkoutOpen, selectedAddress } = useStore();
+  return (
+    <AnimatePresence>
+      {checkoutOpen && <CheckoutModalBody initialAddress={selectedAddress} />}
+    </AnimatePresence>
+  );
+}
+
+function CheckoutModalBody({
+  initialAddress,
+}: {
+  initialAddress: SavedAddress | null;
+}) {
   const {
     cart,
     vouchers,
     totals,
     giftNote,
     clearGiftNote,
-    checkoutOpen,
     setCheckoutOpen,
     computeTotalsForMethod,
     clearCart,
     issueCashbackVoucher,
     markVoucherUsed,
+    savedAddresses,
+    selectedAddress,
+    selectAddress,
   } = useStore();
 
   const [step, setStep] = useState<CheckoutStep>("shipping");
 
-  // Step 1: Shipping fields
-  const [fullName, setFullName] = useState("");
-  const [mobile, setMobile] = useState("");
+  // Step 1: Shipping fields (auto-seeded cleanly from active Saved Address)
+  const [fullName, setFullName] = useState(() => initialAddress?.fullName ?? "");
+  const [mobile, setMobile] = useState(() => initialAddress?.phone ?? "");
   const [email, setEmail] = useState("");
-  const [pin, setPin] = useState("");
-  const [city, setCity] = useState("");
-  const [stateName, setStateName] = useState("");
-  const [address, setAddress] = useState("");
+  const [pin, setPin] = useState(() => initialAddress?.pincode ?? "");
+  const [city, setCity] = useState(() => initialAddress?.city ?? "");
+  const [stateName, setStateName] = useState(() => initialAddress?.state ?? "");
+  const [address, setAddress] = useState(() => initialAddress?.addressLine ?? "");
   const [pinLookup, setPinLookup] = useState<PincodeLookupResult | null>(null);
   const [pinLoading, setPinLoading] = useState(false);
   const [shippingError, setShippingError] = useState<string | null>(null);
@@ -333,6 +349,22 @@ export function CheckoutModal() {
         (item) => item.kind === "duo" && item.size === "duo"
       );
 
+      const whatsappReceiptUrl = buildWhatsAppOrderUrl({
+        items: cart,
+        totals: data.pricing,
+        giftNote: data.giftNote ?? giftNote,
+        paymentMethod: method,
+        orderId: data.orderId,
+        delivery: {
+          fullName: fullName.trim(),
+          mobile: mobile.trim(),
+          address: address.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          pin: pin.trim(),
+        },
+      });
+
       setConfirmed({
         orderId: data.orderId,
         eta: data.eta,
@@ -343,6 +375,7 @@ export function CheckoutModal() {
         demoMode: Boolean(data.demoMode),
         summaryText: itemSummary,
         giftSummary,
+        whatsappReceiptUrl,
       });
 
       clearCart();
@@ -467,8 +500,6 @@ export function CheckoutModal() {
   };
 
   return (
-    <AnimatePresence>
-      {checkoutOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
@@ -615,6 +646,40 @@ export function CheckoutModal() {
                       No account required
                     </span>
                   </div>
+
+                  {savedAddresses.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(212,175,55,0.2)] bg-[#070708]/75 px-3.5 py-2.5">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#E5C468]">
+                        Saved:
+                      </span>
+                      {savedAddresses.map((addr) => {
+                        const active = selectedAddress?.id === addr.id && pin === addr.pincode;
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => {
+                              selectAddress(addr.id);
+                              setFullName(addr.fullName);
+                              setMobile(addr.phone);
+                              setPin(addr.pincode);
+                              setCity(addr.city);
+                              setStateName(addr.state);
+                              setAddress(addr.addressLine);
+                              setShippingError(null);
+                            }}
+                            className={`rounded-full border px-3 py-1 text-[11px] transition-colors ${
+                              active
+                                ? "border-[#D4AF37] bg-[#D4AF37]/18 font-medium text-[#F3E2B3]"
+                                : "border-white/15 text-[#DDD6C8] hover:border-[#D4AF37]/60 hover:text-[#F7F3EB]"
+                            }`}
+                          >
+                            {addr.label} • {addr.city} ({addr.pincode})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div>
@@ -1398,19 +1463,7 @@ export function CheckoutModal() {
 
                   <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
                     <a
-                      href={`https://wa.me/${
-                        STORE_CONFIG.brand.whatsappNumber
-                      }?text=${encodeURIComponent(
-                        `AROMANIA Order Receipt\nOrder ID: ${confirmed.orderId}\nItems: ${confirmed.summaryText}${
-                          confirmed.giftSummary
-                            ? `\nGift Note: ${confirmed.giftSummary}`
-                            : ""
-                        }\nAmount: ${formatINR(
-                          confirmed.total
-                        )} (${confirmed.paymentMethod.toUpperCase()})\nETA: ${
-                          confirmed.eta
-                        }`
-                      )}`}
+                      href={confirmed.whatsappReceiptUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-2 rounded-full border border-[rgba(212,175,55,0.34)] bg-[#141210] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-[#F3E2B3] transition-colors hover:border-[#D4AF37]"
@@ -1431,7 +1484,5 @@ export function CheckoutModal() {
             </div>
           </motion.div>
         </div>
-      )}
-    </AnimatePresence>
   );
 }

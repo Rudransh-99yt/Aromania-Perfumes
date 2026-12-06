@@ -14,6 +14,7 @@ html {
   scroll-behavior: smooth;
   background-color: var(--bg-obsidian);
   color: var(--text-ivory);
+  overflow-x: clip;
 }
 
 body {

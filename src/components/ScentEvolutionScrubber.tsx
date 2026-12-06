@@ -9,9 +9,9 @@ interface ScentEvolutionScrubberProps {
 
 const TIMELINE_STOPS = [
   { hour: 0, label: "0h Spray" },
-  { hour: 2, label: "2h Peak Projection" },
-  { hour: 6, label: "6h Warm Heart" },
-  { hour: 12, label: "12h Intimate Dry-Down" },
+  { hour: 2, label: "2h Peak" },
+  { hour: 6, label: "6h Heart" },
+  { hour: 12, label: "12h Dry-Down" },
 ];
 
 // Aromania 25% Extrait curve remains rich up to 12h; standard 10% EDT/EDP drops sharply by hour 3-4
@@ -39,7 +39,7 @@ export function ScentEvolutionScrubber({
         tier: "top" as const,
         heading: "Opening Projection",
         description:
-          "Volatile citrus and crisp aromatic top notes bloom off pulse points immediately on spray.",
+          "Crisp citrus and aromatic top notes bloom off pulse points immediately on spray.",
       };
     }
     if (hour < 6) {
@@ -52,7 +52,7 @@ export function ScentEvolutionScrubber({
     }
     return {
       tier: "base" as const,
-      heading: "12-Hour Intimate Dry-Down",
+      heading: "12-Hour Dry-Down",
       description:
         "Resinous amber, aged woods, and skin musk linger cleanly well past sunset.",
     };
@@ -101,13 +101,13 @@ export function ScentEvolutionScrubber({
   const stdPct = Math.round(standardPerfumeIntensityAtHour(hour));
 
   return (
-    <div className="rounded-2xl border border-[rgba(212,175,55,0.24)] bg-[#070708]/90 p-4 sm:p-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D4AF37]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
             12-Hour Scent Evolution
           </p>
-          <h3 className="mt-0.5 font-serif text-lg text-[#F7F3EB]">
+          <h3 className="mt-0.5 font-serif text-xl text-[#F7F3EB]">
             {stage.heading}
           </h3>
         </div>
@@ -116,18 +116,18 @@ export function ScentEvolutionScrubber({
         </span>
       </div>
 
-      <p className="mt-1.5 text-xs leading-relaxed text-[#9E968A]">
+      <p className="text-[14.5px] leading-[1.68] text-[#DDD6C8]">
         {stage.description}
       </p>
 
       {/* Dual Intensity Curve SVG */}
-      <div className="mt-4 rounded-xl border border-[rgba(212,175,55,0.14)] bg-[#0E0D0C] p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em]">
-          <span className="inline-flex items-center gap-1.5 text-[#F3E2B3]">
+      <div className="rounded-2xl border border-white/10 bg-[#0B0B0D] p-4">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-[0.15em]">
+          <span className="tabular-nums inline-flex items-center gap-1.5 text-[#F7F3EB]">
             <span className="h-2 w-2 rounded-full bg-[#D4AF37]" />
             Aromania 25% Extrait ({extraitPct}%)
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#9E968A]">
+          <span className="tabular-nums inline-flex items-center gap-1.5 text-[#A8A095]">
             <span className="h-2 w-2 rounded-full bg-[#686158]" />
             Standard 10% Perfume ({stdPct}%)
           </span>
@@ -144,7 +144,7 @@ export function ScentEvolutionScrubber({
             y1="90"
             x2="306"
             y2="90"
-            stroke="rgba(212,175,55,0.14)"
+            stroke="rgba(212,175,55,0.16)"
             strokeWidth="1"
           />
           <line
@@ -152,7 +152,7 @@ export function ScentEvolutionScrubber({
             y1="51"
             x2="306"
             y2="51"
-            stroke="rgba(212,175,55,0.08)"
+            stroke="rgba(212,175,55,0.09)"
             strokeDasharray="3 4"
             strokeWidth="1"
           />
@@ -198,7 +198,7 @@ export function ScentEvolutionScrubber({
         </svg>
 
         {/* Interactive Scrubber Range Slider */}
-        <div className="mt-2">
+        <div className="mt-2.5">
           <input
             type="range"
             min={0}
@@ -209,69 +209,69 @@ export function ScentEvolutionScrubber({
             aria-label="Scrub fragrance evolution from 0 to 12 hours"
             className="gold-scrubber w-full"
           />
-          <div className="mt-1.5 grid grid-cols-4 gap-1 text-[10px] text-[#9E968A]">
-            {TIMELINE_STOPS.map((stop, idx) => (
-              <button
-                key={stop.hour}
-                type="button"
-                onClick={() => setHour(stop.hour)}
-                className={`transition-colors hover:text-[#F3E2B3] ${
-                  idx === 0
-                    ? "text-left"
-                    : idx === 3
-                    ? "text-right"
-                    : "text-center"
-                } ${
-                  Math.abs(hour - stop.hour) <= 1
-                    ? "font-semibold text-[#F3E2B3]"
-                    : ""
-                }`}
-              >
-                {stop.label}
-              </button>
-            ))}
+          <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
+            {TIMELINE_STOPS.map((stop) => {
+              const isNear = Math.abs(hour - stop.hour) <= 1.25;
+              return (
+                <button
+                  key={stop.hour}
+                  type="button"
+                  onClick={() => setHour(stop.hour)}
+                  className={`whitespace-nowrap py-1 transition-colors hover:text-[#F7F3EB] ${
+                    isNear ? "text-[#E6DFD3]" : "text-[#A8A095]"
+                  }`}
+                >
+                  {stop.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Dynamic Note Illumination Tiers */}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {/* Clickable Note Illumination Cards (Jump Slider to Phase) */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {(
           [
             {
               key: "top" as const,
-              title: "Top (0–2h)",
+              targetHour: 1,
+              title: "TOP 0–2H",
               notes: fragrance.notes.top,
             },
             {
               key: "heart" as const,
-              title: "Heart (2–6h)",
+              targetHour: 3,
+              title: "HEART 2–6H",
               notes: fragrance.notes.heart,
             },
             {
               key: "base" as const,
-              title: "Base (6–12h)",
+              targetHour: 9,
+              title: "BASE 6–12H",
               notes: fragrance.notes.base,
             },
           ] as const
         ).map((tier) => {
           const active = stage.tier === tier.key;
           return (
-            <div
+            <button
               key={tier.key}
-              className={`rounded-xl border px-3 py-2.5 transition-all duration-300 ${
+              type="button"
+              onClick={() => setHour(tier.targetHour)}
+              className={`rounded-2xl border px-3.5 py-3 text-left transition-all duration-300 ${
                 active
-                  ? "border-[rgba(212,175,55,0.65)] bg-[#19150E] shadow-[0_0_24px_rgba(212,175,55,0.14)]"
-                  : "border-[rgba(212,175,55,0.12)] bg-[#0E0D0C]/70 opacity-60"
+                  ? "border-[rgba(212,175,55,0.68)] bg-[#19150E] shadow-[0_0_24px_rgba(212,175,55,0.16)]"
+                  : "border-white/10 bg-[#101013] hover:border-[rgba(212,175,55,0.38)]"
               }`}
             >
-              <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
                 {tier.title}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#F7F3EB]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#F7F3EB]">
                 {tier.notes.join(", ")}
               </p>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -4,15 +4,15 @@ import React, { useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Gift,
   Loader2,
   MapPin,
+  ShieldCheck,
   ShoppingBag,
   Star,
-  ZoomIn,
-  ZoomOut,
+  Truck,
 } from "lucide-react";
 import {
   BottleSize,
@@ -25,28 +25,27 @@ import { formatINR, getPriceAnchor } from "@/lib/pricing";
 import { PincodeLookupResult } from "@/lib/pincodeFallback";
 import { ScentEvolutionScrubber } from "@/components/ScentEvolutionScrubber";
 import { ProductReviewsSection } from "@/components/ProductReviewsSection";
+import { ProductLightbox } from "@/components/ProductLightbox";
 
 interface ProductDetailClientProps {
   fragrance: FragranceSKU;
 }
 
+type PdpTabKey = "story" | "performance" | "delivery";
+
+const PDP_TABS: Array<{ key: PdpTabKey; label: string }> = [
+  { key: "story", label: "SCENT STORY" },
+  { key: "performance", label: "PERFORMANCE" },
+  { key: "delivery", label: "DELIVERY & CREDIT" },
+];
+
 export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
   const { addToBagWithFlight } = useStore();
 
   const [activeSlide, setActiveSlide] = useState(0);
-  const [zoomed, setZoomed] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [size, setSize] = useState<BottleSize>("50ml");
-
-  // Only the 1st accordion is open by default; 2 & 3 start cleanly collapsed
-  const [openAccordions, setOpenAccordions] = useState<{
-    notes: boolean;
-    concentration: boolean;
-    shipping: boolean;
-  }>({
-    notes: true,
-    concentration: false,
-    shipping: false,
-  });
+  const [activeTab, setActiveTab] = useState<PdpTabKey>("story");
 
   // Compact PIN code check
   const [pinInput, setPinInput] = useState("");
@@ -72,12 +71,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
       : "4.9";
 
   const stepSlide = (delta: number) => {
-    setZoomed(false);
     setActiveSlide((prev) => (prev + delta + slides.length) % slides.length);
-  };
-
-  const toggleAccordion = (key: "notes" | "concentration" | "shipping") => {
-    setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handlePinCheck = async (e: React.FormEvent) => {
@@ -112,7 +106,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
       <section className="py-8 sm:py-14">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
-            {/* LEFT COLUMN: Crisp Multi-Image Gallery Viewer + Thumbnail Strip */}
+            {/* LEFT COLUMN: 100% Clean Unobstructed Gallery Viewer + Thumbnail Strip */}
             <div className="space-y-4 lg:col-span-6">
               <div
                 ref={heroFrameRef}
@@ -127,12 +121,15 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     stepSlide(dx < 0 ? 1 : -1);
                   }
                 }}
-                className="relative aspect-[4/5] w-full touch-pan-y overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C]"
+                onPointerCancel={() => {
+                  pointerStartX.current = null;
+                }}
+                className="group relative aspect-[4/5] w-full touch-pan-y overflow-hidden rounded-3xl border border-[rgba(212,175,55,0.24)] bg-[#0E0D0C]"
               >
                 <button
                   type="button"
-                  onClick={() => setZoomed((z) => !z)}
-                  aria-label={zoomed ? "Reset zoom" : "Zoom image"}
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label={`Open full-screen view of ${fragrance.name} (${currentSlide.label})`}
                   className="relative block h-full w-full cursor-zoom-in overflow-hidden focus:outline-none"
                 >
                   <Image
@@ -141,53 +138,33 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 540px"
-                    style={{
-                      transform: zoomed ? "scale(1.45)" : "scale(1.11)",
-                    }}
-                    className="object-cover transition-transform duration-300 will-change-transform"
+                    className="scale-[1.11] object-cover transition-transform duration-500 group-hover:scale-[1.14] will-change-transform"
                   />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => stepSlide(-1)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    stepSlide(-1);
+                  }}
                   aria-label="Previous product photo"
-                  className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/80 p-2.5 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
+                  className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/80 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => stepSlide(1)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    stepSlide(1);
+                  }}
                   aria-label="Next product photo"
-                  className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/80 p-2.5 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
+                  className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[rgba(212,175,55,0.3)] bg-[#070708]/80 text-[#F3E2B3] backdrop-blur-md transition-colors hover:border-[#D4AF37]"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
-
-                <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5 flex items-center justify-between gap-2">
-                  <span className="rounded-full border border-[rgba(212,175,55,0.28)] bg-[#070708]/85 px-3 py-1 text-[10px] uppercase tracking-[0.16em] text-[#F3E2B3] backdrop-blur-md">
-                    {activeSlide + 1}/{slides.length} • {currentSlide.label}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setZoomed((z) => !z)}
-                    className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[rgba(212,175,55,0.28)] bg-[#070708]/85 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[#9E968A] backdrop-blur-md hover:text-[#F7F3EB]"
-                  >
-                    {zoomed ? (
-                      <>
-                        <ZoomOut className="h-3 w-3 text-[#D4AF37]" />
-                        Reset
-                      </>
-                    ) : (
-                      <>
-                        <ZoomIn className="h-3 w-3 text-[#D4AF37]" />
-                        Zoom
-                      </>
-                    )}
-                  </button>
-                </div>
               </div>
 
               {/* Clickable Thumbnail Strip */}
@@ -198,10 +175,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                     <button
                       key={slide.src}
                       type="button"
-                      onClick={() => {
-                        setActiveSlide(idx);
-                        setZoomed(false);
-                      }}
+                      onClick={() => setActiveSlide(idx)}
                       aria-label={`View ${slide.label}`}
                       className={`relative aspect-[4/5] overflow-hidden rounded-xl border transition-all ${
                         active
@@ -222,10 +196,10 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Minimal Uncluttered Buying Stack + 3 Accordions */}
+            {/* RIGHT COLUMN: High-Contrast Buying Stack + Editorial 3-Tab Switcher */}
             <div className="space-y-6 lg:col-span-6">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
+                <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#E5C468]">
                   {fragrance.concentration} • {fragrance.shortVibe}
                 </p>
 
@@ -236,22 +210,22 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                   <a
                     href="#product-reviews"
-                    className="inline-flex items-center gap-1.5 text-xs text-[#F3E2B3] underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm text-[#F3E2B3] underline-offset-4 hover:underline"
                   >
                     <Star className="h-3.5 w-3.5 fill-[#D4AF37] text-[#D4AF37]" />
                     <span className="tabular-nums font-semibold">
                       {averageRating}
                     </span>
-                    <span className="tabular-nums text-[#9E968A]">
+                    <span className="tabular-nums text-[#DDD6C8]">
                       ({reviewCount} reviews)
                     </span>
                   </a>
 
                   <div className="tabular-nums flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-sm text-[#9E968A] line-through">
+                    <span className="text-sm text-[#A8A095] line-through">
                       {formatINR(priceAnchor.mrp)}
                     </span>
-                    <p className="font-serif text-3xl text-[#F3E2B3]">
+                    <p className="font-serif text-3xl text-[#F7F3EB]">
                       {formatINR(price)}
                     </p>
                     <span className="rounded-full bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#070708]">
@@ -262,9 +236,9 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
               </div>
 
               {/* Size Pill + Clean ADD TO BAG CTA */}
-              <div className="space-y-3 rounded-2xl border border-[rgba(212,175,55,0.2)] bg-[#0E0D0C]/90 p-5">
+              <div className="space-y-3 rounded-2xl border border-[rgba(212,175,55,0.22)] bg-[#0E0D0C]/90 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-[11px] uppercase tracking-[0.18em] text-[#9E968A]">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
                     Select Volume
                   </span>
                   <div
@@ -280,7 +254,7 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                         className={`tabular-nums rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
                           size === sz
                             ? "bg-[#D4AF37] text-[#070708]"
-                            : "text-[#9E968A] hover:text-[#F7F3EB]"
+                            : "text-[#DDD6C8] hover:text-[#F7F3EB]"
                         }`}
                       >
                         {sz} • {formatINR(STORE_CONFIG.pricing[sz])}
@@ -330,12 +304,12 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                       setPinInput(e.target.value.replace(/\D/g, "").slice(0, 6))
                     }
                     placeholder="Check delivery PIN (e.g. 400050)"
-                    className="tabular-nums min-w-0 flex-1 rounded-lg border border-[rgba(212,175,55,0.18)] bg-[#070708] px-3 py-1.5 text-xs text-[#F7F3EB] placeholder:text-[#9E968A]/65 focus:border-[#D4AF37] focus:outline-none"
+                    className="tabular-nums min-w-0 flex-1 rounded-lg border border-[rgba(212,175,55,0.18)] bg-[#070708] px-3 py-2 text-xs text-[#F7F3EB] placeholder:text-[#A8A095] focus:border-[#D4AF37] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={pinLoading}
-                    className="rounded-lg border border-[rgba(212,175,55,0.3)] bg-[#141210] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F3E2B3] transition-colors hover:border-[#D4AF37] disabled:opacity-60"
+                    className="min-h-[36px] rounded-lg border border-[rgba(212,175,55,0.3)] bg-[#141210] px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F3E2B3] transition-colors hover:border-[#D4AF37] disabled:opacity-60"
                   >
                     {pinLoading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -346,127 +320,189 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
                 </form>
 
                 {pinError && (
-                  <p className="text-[11px] text-red-300">{pinError}</p>
+                  <p className="text-xs text-red-300">{pinError}</p>
                 )}
                 {pinResult && (
-                  <p className="text-[11px] text-[#F3E2B3]">
+                  <p className="text-xs text-[#E6DFD3]">
                     {pinResult.city}, {pinResult.state} • Estimated delivery{" "}
-                    <strong>{pinResult.eta}</strong> • COD available
+                    <strong className="text-[#F7F3EB]">{pinResult.eta}</strong> • COD available
                   </p>
                 )}
               </div>
 
-              {/* 3 Clean Collapsible Accordions (1st open by default) */}
-              <div className="divide-y divide-[rgba(212,175,55,0.16)] overflow-hidden rounded-2xl border border-[rgba(212,175,55,0.2)] bg-[#0E0D0C]/85">
-                {/* Accordion 1: Fragrance Notes & 12-Hour Evolution */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion("notes")}
-                    aria-expanded={openAccordions.notes}
-                    className="flex w-full items-center justify-between px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#F7F3EB]"
-                  >
-                    <span>Fragrance Notes & 12-Hour Evolution</span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-[#D4AF37] transition-transform ${
-                        openAccordions.notes ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {openAccordions.notes && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.24 }}
-                        className="overflow-hidden border-t border-[rgba(212,175,55,0.12)]"
+              {/* Clean High-Contrast 3-Tab Editorial Switcher */}
+              <div className="rounded-3xl border border-white/10 bg-[#0E0D0C]/90 p-5 sm:p-6">
+                <div
+                  role="tablist"
+                  aria-label="Product details sections"
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-1 rounded-2xl border border-white/10 bg-[#070708] p-1 sm:grid-cols-3 sm:gap-1.5"
+                >
+                  {PDP_TABS.map((tab) => {
+                    const isActive = activeTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`relative min-h-[40px] whitespace-nowrap rounded-xl px-1.5 py-2 text-[9.5px] font-medium uppercase tracking-[0.05em] transition-colors sm:px-2 sm:text-[11px] sm:tracking-[0.16em] ${
+                          isActive
+                            ? "text-[#F7F3EB]"
+                            : "text-[#A8A095] hover:text-[#DDD6C8]"
+                        }`}
                       >
-                        <div className="space-y-4 p-5">
-                          <p className="text-xs leading-relaxed text-[#9E968A]">
-                            {fragrance.story}
-                          </p>
+                        {isActive && (
+                          <motion.span
+                            layoutId="pdpTabIndicator"
+                            transition={{
+                              type: "spring",
+                              stiffness: 360,
+                              damping: 30,
+                            }}
+                            className="absolute inset-0 rounded-xl border border-[rgba(212,175,55,0.42)] bg-[rgba(212,175,55,0.14)]"
+                          />
+                        )}
+                        <span className="relative z-10 whitespace-nowrap">
+                          {tab.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-5">
+                  <AnimatePresence mode="wait">
+                    {activeTab === "story" && (
+                      <motion.div
+                        key="tab-story"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-5"
+                      >
+                        <p className="text-[14.5px] leading-[1.68] text-[#EDE7DA] sm:text-[15px]">
+                          {fragrance.story}
+                        </p>
+                        <div className="border-t border-white/10 pt-5">
                           <ScentEvolutionScrubber fragrance={fragrance} />
                         </div>
                       </motion.div>
                     )}
-                  </AnimatePresence>
-                </div>
 
-                {/* Accordion 2: Concentration & Performance */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion("concentration")}
-                    aria-expanded={openAccordions.concentration}
-                    className="flex w-full items-center justify-between px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#F7F3EB]"
-                  >
-                    <span>Concentration & Performance</span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-[#D4AF37] transition-transform ${
-                        openAccordions.concentration ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {openAccordions.concentration && (
+                    {activeTab === "performance" && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22 }}
-                        className="overflow-hidden border-t border-[rgba(212,175,55,0.12)]"
+                        key="tab-performance"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                       >
-                        <ul className="space-y-2 p-5 text-xs leading-relaxed text-[#9E968A]">
-                          <li>
-                            • <strong className="text-[#F7F3EB]">25% Extrait Oil:</strong> More than double standard 10% Eau de Parfum concentration.
-                          </li>
-                          <li>
-                            • <strong className="text-[#F7F3EB]">{fragrance.longevity}:</strong> Macerated for high-projection performance in Indian warmth.
-                          </li>
-                          <li>
-                            • <strong className="text-[#F7F3EB]">Occasion Fit:</strong> {fragrance.fitSummary}.
-                          </li>
-                        </ul>
+                        <div className="rounded-2xl border border-white/10 bg-[#101013] p-4">
+                          <p className="font-serif text-3xl font-normal text-[#F7F3EB]">
+                            25%
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                            Extrait Concentration
+                          </p>
+                          <p className="mt-2.5 text-[14.5px] leading-[1.62] text-[#DDD6C8]">
+                            Over 2x the pure aromatic oil density of standard
+                            10% EDPs.
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/10 bg-[#101013] p-4">
+                          <p className="font-serif text-3xl font-normal text-[#F7F3EB]">
+                            10–12 hrs
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                            Indian Weather Wear
+                          </p>
+                          <p className="mt-2.5 text-[14.5px] leading-[1.62] text-[#DDD6C8]">
+                            Macerated to hold clean projection through heat and
+                            humidity.
+                          </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-white/10 bg-[#101013] p-4">
+                          <p className="font-serif text-2xl font-normal leading-snug text-[#F7F3EB]">
+                            {fragrance.badge}
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                            Occasion & Vibe
+                          </p>
+                          <p className="mt-2.5 text-[14.5px] leading-[1.62] text-[#DDD6C8]">
+                            {fragrance.fitSummary}
+                          </p>
+                        </div>
                       </motion.div>
                     )}
-                  </AnimatePresence>
-                </div>
 
-                {/* Accordion 3: Shipping & Bottle Credit */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion("shipping")}
-                    aria-expanded={openAccordions.shipping}
-                    className="flex w-full items-center justify-between px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.18em] text-[#F7F3EB]"
-                  >
-                    <span>Shipping & Bottle Credit</span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-[#D4AF37] transition-transform ${
-                        openAccordions.shipping ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {openAccordions.shipping && (
+                    {activeTab === "delivery" && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22 }}
-                        className="overflow-hidden border-t border-[rgba(212,175,55,0.12)]"
+                        key="tab-delivery"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#101013] px-4"
                       >
-                        <div className="space-y-2 p-5 text-xs leading-relaxed text-[#9E968A]">
-                          <p>
-                            Dispatches within {STORE_CONFIG.shipping.dispatchWindow}; complimentary pan-India shipping above{" "}
-                            {formatINR(STORE_CONFIG.shipping.freeAbove)} (standard{" "}
-                            {formatINR(STORE_CONFIG.shipping.standardFee)}).
-                          </p>
-                          <p>
-                            Order the {formatINR(STORE_CONFIG.pricing.duo)} 2-Tester Discovery Duo (100% cashback) or any Discovery Tray to earn a{" "}
-                            {formatINR(STORE_CONFIG.coupons.cashbackAmount)} credit toward any 50ml bottle (pay ₹91).
-                          </p>
+                        <div className="flex items-start gap-3.5 py-4">
+                          <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#E5C468]" />
+                          <div>
+                            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                              Fast Pan-India Dispatch
+                            </p>
+                            <p className="mt-1 text-[14.5px] leading-[1.65] text-[#DDD6C8] sm:text-[15px]">
+                              Ships within{" "}
+                              <strong className="text-[#F7F3EB]">
+                                {STORE_CONFIG.shipping.dispatchWindow}
+                              </strong>
+                              . Free shipping on orders{" "}
+                              <span className="tabular-nums text-[#F7F3EB]">
+                                {formatINR(STORE_CONFIG.shipping.freeAbove)}+
+                              </span>{" "}
+                              (otherwise{" "}
+                              <span className="tabular-nums">
+                                {formatINR(STORE_CONFIG.shipping.standardFee)}
+                              </span>
+                              ).
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3.5 py-4">
+                          <Gift className="mt-0.5 h-5 w-5 shrink-0 text-[#E5C468]" />
+                          <div>
+                            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                              ₹258 Bottle Credit
+                            </p>
+                            <p className="mt-1 text-[14.5px] leading-[1.65] text-[#DDD6C8] sm:text-[15px]">
+                              Ordered a Discovery Box? Apply your{" "}
+                              <strong className="text-[#F7F3EB]">CB258</strong>{" "}
+                              voucher code at checkout toward any 50ml bottle
+                              (pay{" "}
+                              <span className="tabular-nums text-[#F7F3EB]">
+                                ₹91
+                              </span>
+                              ).
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3.5 py-4">
+                          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#E5C468]" />
+                          <div>
+                            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5C468]">
+                              7-Day Damage Protection
+                            </p>
+                            <p className="mt-1 text-[14.5px] leading-[1.65] text-[#DDD6C8] sm:text-[15px]">
+                              Instant complimentary replacement if any bottle
+                              arrives damaged or leaking in transit.
+                            </p>
+                          </div>
                         </div>
                       </motion.div>
                     )}
@@ -477,6 +513,15 @@ export function ProductDetailClient({ fragrance }: ProductDetailClientProps) {
           </div>
         </div>
       </section>
+
+      <ProductLightbox
+        isOpen={lightboxOpen}
+        slides={slides}
+        activeIndex={activeSlide}
+        fragranceName={fragrance.name}
+        onChangeIndex={setActiveSlide}
+        onClose={() => setLightboxOpen(false)}
+      />
 
       <ProductReviewsSection fragrance={fragrance} />
     </>
